@@ -72,7 +72,7 @@ struct TelaDoPlayer: View {
                             .padding(.horizontal, 6)
                     }
                     if app.avisoDoTeto {
-                        // PROPOSTA de texto, a aprovar pelo Matheus: o Atlas não tem a mensagem do teto do teste.
+                        // Aviso do teto do teste (objeto Assinatura, decisão de 14/11/2026).
                         AvisoFlutuante(texto: "Você usou as 3 horas de voz do teste grátis. O que já foi preparado continua tocando, e o resto do livro volta quando a assinatura começar.", icone: "hourglass") {
                             app.avisoDoTeto = false
                         }
