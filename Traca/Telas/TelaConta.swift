@@ -139,8 +139,8 @@ struct TelaConta: View {
         }
     }
 
-    /// Quem entrou e ainda não assinou: o que é a assinatura e quanto custa.
-    /// PROPOSTA de texto, a aprovar pelo Matheus: o Atlas não descreve este estado da Conta.
+    /// Quem entrou e ainda não assinou: o que é a assinatura e quanto custa
+    /// (fluxo Gerenciar a conta, decisão de 14/11/2026).
     private var semAssinatura: some View {
         let loja = app.loja
         return VStack(alignment: .leading, spacing: 10) {
