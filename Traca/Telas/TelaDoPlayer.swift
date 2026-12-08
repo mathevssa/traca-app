@@ -103,6 +103,7 @@ struct TelaDoPlayer: View {
                         .padding(.horizontal, 6)
                     }
                     if app.avisoDeCarencia { avisoDeCarencia }
+                    if app.tocandoAmostra && tocador.estado != .fim { conviteDaAmostra }
                     if tocador.estado == .erro { avisoDeErro }
                     if !controlesRecolhidos {
                         BarraDoPlayer(tocador: tocador, nomeDaVoz: nomeDaVoz, marcar: marcar, abrir: { painel in
@@ -163,7 +164,7 @@ struct TelaDoPlayer: View {
     private var topo: some View {
         VStack(spacing: 8) {
             cabecalho
-            if app.acesso == .antesDoTeste { contadorGratis }
+            if app.tocandoAmostra { seloDaAmostra } else if app.acesso == .antesDoTeste { contadorGratis }
         }
         .padding(.bottom, 4)
         .background(Cor.fundo.opacity(0.92))
@@ -190,6 +191,52 @@ struct TelaDoPlayer: View {
         .frame(height: 36)
         .glassEffect(.regular, in: Capsule())
         .accessibilityElement(children: .combine)
+    }
+
+    /// CMC-009: o selo no lugar do contador dos 5 minutos, porque a amostra não gasta o tempo grátis.
+    private var seloDaAmostra: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "books.vertical")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Paleta.neutro700)
+            Text("Livro de amostra")
+                .font(Fonte.ui(13, .semibold, relativoA: .caption))
+                .foregroundStyle(Cor.texto)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 36)
+        .glassEffect(.regular, in: Capsule())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// CMC-009: o convite para ouvir um livro do leitor, acima dos controles.
+    private var conviteDaAmostra: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Gostou da voz?")
+                    .font(Fonte.ui(15, .semibold))
+                    .foregroundStyle(Cor.texto)
+                Text("Ouça 5 minutos de um livro seu, grátis.")
+                    .font(Fonte.ui(13, relativoA: .footnote))
+                    .foregroundStyle(Paleta.neutro700)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { app.escolherLivroDaAmostra() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "doc.badge.plus").font(.system(size: 15, weight: .semibold))
+                    Text("Escolher livro").font(Fonte.ui(15, .semibold))
+                }
+                .foregroundStyle(Cor.fundo)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(Cor.acao, in: Capsule())
+                .shadow(color: Cor.marca.opacity(0.35), radius: 12, y: 8)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(EdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 10))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
     /// ASS-003: a cobrança não passou; o leitor ouve o que já foi gerado durante a carência.
@@ -226,7 +273,7 @@ struct TelaDoPlayer: View {
                     .frame(width: 44, height: 44)
             }
             .glassEffect(.regular, in: Circle())
-            .accessibilityLabel("Voltar para a biblioteca")
+            .accessibilityLabel(app.tocandoAmostra ? "Voltar" : "Voltar para a biblioteca")
             Spacer()
             VStack(spacing: 2) {
                 Text(tocador.livro.titulo ?? "")
@@ -262,7 +309,7 @@ struct TelaDoPlayer: View {
                             seguindoAVoz = true
                             tocador.tocar(aPartirDoParagrafo: p, local: local)
                         } excluirMarcacao: { m in
-                            if let id = livro?.id { app.biblioteca.excluirMarcacao(id, m.id) }
+                            if let id = livro?.id { app.bibliotecaDoTocador.excluirMarcacao(id, m.id) }
                         }
                     case .vozes:
                         PainelDeVozes(tocador: tocador, fechar: fecharPainel) { id in
@@ -328,7 +375,7 @@ struct TelaDoPlayer: View {
     /// Marcar salva o ponto atual na hora, sem pedir confirmação, e mostra "Marcação salva".
     private func marcar() {
         guard let id = livro?.id else { return }
-        app.biblioteca.marcar(id, tocador.posicaoAtual, capitulo: tocador.capituloAtual)
+        app.bibliotecaDoTocador.marcar(id, tocador.posicaoAtual, capitulo: tocador.capituloAtual)
         mostrar(.marcacaoSalva)
     }
 
@@ -356,7 +403,7 @@ struct TelaDoPlayer: View {
                 VStack(spacing: 10) {
                     BotaoPrincipal(titulo: "Voltar para a biblioteca") { fechar() }
                     Button {
-                        if let id = app.livroDoTocador?.id { app.biblioteca.recomecar(id) }
+                        if let id = app.livroDoTocador?.id { app.bibliotecaDoTocador.recomecar(id) }
                         tocador.tocar(aPartirDoParagrafo: 0)
                     } label: {
                         Text("Ouvir de novo")

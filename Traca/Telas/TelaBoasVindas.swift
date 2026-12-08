@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Boas-vindas (CMC-001), com a importação do primeiro livro (CMC-002) e o erro (CMC-003).
-/// "Ouvir o livro de amostra" entra com a narração da amostra.
+/// "Ouvir o livro de amostra" abre O Alienista no player (CMC-009).
 struct TelaBoasVindas: View {
     @Environment(EstadoDoApp.self) private var app
     @State private var escolhendoArquivo = false
@@ -45,6 +45,13 @@ struct TelaBoasVindas: View {
             TelaAjuda(escolherLivro: { escolherAoFecharAjuda = true })
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Cor.fundo)
+        }
+        .task(id: app.escolherLivroDepoisDaAmostra) {
+            // "Escolher livro" no convite da amostra: o seletor abre depois que o player fecha.
+            guard app.escolherLivroDepoisDaAmostra else { return }
+            app.escolherLivroDepoisDaAmostra = false
+            try? await Task.sleep(for: .milliseconds(450))
+            escolhendoArquivo = true
         }
         .fileImporter(isPresented: $escolhendoArquivo, allowedContentTypes: Formato.tiposAceitos) { resultado in
             if case let .success(url) = resultado { importar(url) }
@@ -155,7 +162,19 @@ struct TelaBoasVindas: View {
                 BotaoPrincipal(titulo: erro == nil ? "Escolher um livro do iPhone" : "Escolher outro livro",
                                icone: "doc.badge.plus") { escolhendoArquivo = true }
             }
-            // "Ouvir o livro de amostra" entra com a narração da amostra, gerada com a voz da Inworld.
+            if !importando {
+                // CMC-001: o livro de amostra, em vidro. Não gasta os 5 minutos grátis.
+                Button { Task { await app.abrirAmostra() } } label: {
+                    Text("Ouvir o livro de amostra")
+                        .font(Fonte.headline)
+                        .foregroundStyle(Cor.texto)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .shadow(color: Cor.texto.opacity(0.10), radius: 15, y: 10)
+            }
             Button("Já tenho conta") { app.painelDeEntrar = .jaTenhoConta }
                 .font(Fonte.ui(16, .semibold))
                 .foregroundStyle(Cor.link)

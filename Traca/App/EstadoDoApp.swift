@@ -58,6 +58,12 @@ final class EstadoDoApp {
     /// O player mostra o aviso do teto de 3 horas do teste.
     var avisoDoTeto = false
     private(set) var minutosGratis = MinutosGratis.carregar()
+    /// O livro de amostra (CMC-009) fica numa biblioteca à parte: não aparece na Biblioteca do leitor,
+    /// não gasta os 5 minutos grátis e não conta como o livro importado antes do login.
+    let amostra = Biblioteca(pasta: URL.applicationSupportDirectory.appendingPathComponent("Amostra", isDirectory: true))
+    private(set) var tocandoAmostra = false
+    /// "Escolher livro" no convite da amostra: volta para Boas-vindas, que abre o seletor de arquivos.
+    var escolherLivroDepoisDaAmostra = false
 
     /// Teto de narração gerada no teste inteiro (objeto Assinatura).
     static let tetoDoTeste: TimeInterval = 3 * 60 * 60
@@ -75,8 +81,11 @@ final class EstadoDoApp {
         set { UserDefaults.standard.set(newValue, forKey: "voz") }
     }
 
+    /// A biblioteca do livro que está tocando: a do leitor ou a da amostra.
+    var bibliotecaDoTocador: Biblioteca { tocandoAmostra ? amostra : biblioteca }
+
     var livroDoTocador: LivroGuardado? {
-        biblioteca.livros.first { $0.id == livroTocando }
+        bibliotecaDoTocador.livros.first { $0.id == livroTocando }
     }
 
     // MARK: Acesso
@@ -132,14 +141,36 @@ final class EstadoDoApp {
 
     /// Abre o player de um livro, na posição salva. Se outro livro estava tocando, ele para.
     func abrir(_ livro: LivroGuardado, comAviso aviso: AvisoDaBiblioteca? = nil) {
+        abrir(livro, ehAmostra: false, aviso: aviso)
+    }
+
+    /// "Ouvir o livro de amostra": O Alienista, que vem dentro do app. Na primeira vez, entra na biblioteca da amostra.
+    func abrirAmostra() async {
+        var livro = amostra.livros.first
+        if livro == nil, let url = Bundle.main.url(forResource: "o-alienista", withExtension: "epub") {
+            livro = await amostra.importar([url])
+        }
+        guard let livro else { return }
+        abrir(livro, ehAmostra: true, aviso: nil)
+    }
+
+    /// "Escolher livro" no convite da amostra (CMC-009).
+    func escolherLivroDaAmostra() {
+        escolherLivroDepoisDaAmostra = true
+        caminho = []
+    }
+
+    private func abrir(_ livro: LivroGuardado, ehAmostra: Bool, aviso: AvisoDaBiblioteca?) {
         // Assinatura expirada: ouvir leva ao paywall (fluxo Ouvir um livro, critérios de aceite).
         if acesso == .expirada {
             mostrandoAssinar = true
             return
         }
         if livroTocando != livro.id {
-            tocador?.encerrar()
-            guard let lido = biblioteca.lido(livro) else {
+            pararTocador()
+            tocandoAmostra = ehAmostra
+            guard let lido = bibliotecaDoTocador.lido(livro) else {
+                tocandoAmostra = false
                 biblioteca.aviso = .erro(.corrompido)
                 return
             }
@@ -150,11 +181,14 @@ final class EstadoDoApp {
             let livroID = livro.id
             let texto = lido.texto
             novo.aoMudarPosicao = { [weak self] posicao in
-                self?.biblioteca.salvarPosicao(livroID, posicao, capitulo: texto.capitulo(em: posicao))
+                self?.bibliotecaDoTocador.salvarPosicao(livroID, posicao, capitulo: texto.capitulo(em: posicao))
             }
-            novo.aoTerminar = { [weak self] in self?.biblioteca.marcarTerminado(livroID) }
+            novo.aoTerminar = { [weak self] in self?.bibliotecaDoTocador.marcarTerminado(livroID) }
             novo.podeGerar = { [weak self] trecho in
-                guard let self, let l = self.biblioteca.livros.first(where: { $0.id == livroID }) else { return false }
+                guard let self else { return false }
+                // A amostra não tem limite de tempo (fluxo Começar a usar o Traça, decisão de 10/11/2026).
+                if self.tocandoAmostra { return true }
+                guard let l = self.biblioteca.livros.first(where: { $0.id == livroID }) else { return false }
                 return self.podeGerar(trecho, livro: l)
             }
             novo.aoNegarGeracao = { [weak self] in
@@ -166,12 +200,13 @@ final class EstadoDoApp {
             tocador = novo
             livroTocando = livro.id
         }
-        biblioteca.registrarAbertura(livro.id)
+        bibliotecaDoTocador.registrarAbertura(livro.id)
         avisoNoPlayer = aviso
         caminho = [.player]
     }
 
     private func registrarGeracao(_ audio: AudioGerado, livro: UUID) {
+        guard !tocandoAmostra else { return }
         switch acesso {
         case .antesDoTeste:
             minutosGratis.gerados += audio.duracao
@@ -186,7 +221,7 @@ final class EstadoDoApp {
     /// Os 5 minutos contam o tempo em que a voz tocou. Quando acabam, a voz para no fim da frase
     /// e aparece Fim dos 5 minutos · Entrar.
     private func registrarTempoTocado(_ segundos: TimeInterval) {
-        guard acesso == .antesDoTeste, !minutosGratis.acabaram else { return }
+        guard !tocandoAmostra, acesso == .antesDoTeste, !minutosGratis.acabaram else { return }
         minutosGratis.tocados += segundos
         if minutosGratis.acabaram {
             minutosGratis.salvar()
@@ -227,6 +262,7 @@ final class EstadoDoApp {
         tocador?.encerrar()
         tocador = nil
         livroTocando = nil
+        tocandoAmostra = false
     }
 
     // MARK: Conta
