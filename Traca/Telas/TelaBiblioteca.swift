@@ -436,7 +436,9 @@ struct CardContinuarOuvindo: View {
             .accessibilityLabel("Ouvir \(livro.titulo)")
         }
         .padding(14)
-        .background(Cor.fundoElevado, in: RoundedRectangle(cornerRadius: 20))
+        // Vidro, flutuando sobre a Biblioteca, como os outros componentes (pedido do Matheus em 08/12/2026).
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: Cor.texto.opacity(0.10), radius: 15, y: 10)
         .contentShape(Rectangle())
         .onTapGesture(perform: ouvir)
     }
