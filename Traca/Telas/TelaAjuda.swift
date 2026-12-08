@@ -145,6 +145,9 @@ struct TelaAjuda: View {
                 // PDF escaneado (objeto Livro, decisão de 08/12/2026).
                 Restricao(icone: "doc.viewfinder", titulo: "PDFs escaneados não funcionam",
                           texto: "Se o PDF é uma foto das páginas, não há texto para a voz ler. Prefira EPUB ou um PDF com texto.")
+                // Limite de segurança (objeto Livro). Pedido do Matheus em 08/12/2026 para aparecer na Ajuda.
+                Restricao(icone: "scalemass", titulo: "Até 200 MB por arquivo",
+                          texto: "E até 2 milhões de palavras por livro, bem mais que qualquer livro comum.")
             }
             .padding(18)
             .cartao()
@@ -171,6 +174,7 @@ struct TelaAjuda: View {
                     Text(texto)
                         .font(Fonte.callout)
                         .foregroundStyle(Paleta.neutro700)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
