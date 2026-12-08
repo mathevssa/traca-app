@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Ajuda: como colocar um livro no Traça, os formatos aceitos e como salvar um arquivo no iPhone.
 /// Abre pelo botão de ajuda no topo da Biblioteca (pedido do Matheus em 08/12/2026).
-/// PROPOSTA de texto, a aprovar pelo Matheus: o Atlas ainda não tem esta tela.
+/// Texto aprovado pelo Matheus em 08/12/2026 (fluxo Importar e excluir livros, Ajuda).
 struct TelaAjuda: View {
     @Environment(\.dismiss) private var fechar
 
@@ -59,6 +59,7 @@ struct TelaAjuda: View {
     private var secaoImportar: some View {
         VStack(alignment: .leading, spacing: 12) {
             Sobretitulo(texto: "Importar um livro")
+            destaqueCompartilhar
             VStack(spacing: 0) {
                 Passo(numero: 1, icone: "plus", titulo: "Toque no +",
                       texto: "Ele fica no topo da Biblioteca.")
@@ -68,9 +69,32 @@ struct TelaAjuda: View {
                       texto: "O livro aparece na Biblioteca. Toque nele para começar.", ultimo: true)
             }
             .cartao()
-            Dica(icone: "square.and.arrow.up",
-                 texto: "Também funciona de outro app: abra o arquivo, toque em Compartilhar e escolha o Traça.")
         }
+    }
+
+    /// O jeito mais simples ganha destaque: compartilhar de outro app direto para o Traça.
+    private var destaqueCompartilhar: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(Cor.textoSobreAcao)
+                .frame(width: 44, height: 44)
+                .background(Cor.marca, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("O jeito mais rápido")
+                    .font(Fonte.ui(17, .semibold))
+                    .foregroundStyle(Cor.texto)
+                Text("De outro app: abra o arquivo, toque em Compartilhar e escolha o Traça.")
+                    .font(Fonte.callout)
+                    .foregroundStyle(Paleta.neutro800)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .background(Paleta.laranja100, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Paleta.laranja200))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Formatos
@@ -176,27 +200,6 @@ private struct Passo: View {
         .padding(.horizontal, 18)
         .padding(.top, numero == 1 ? 18 : 0)
         .padding(.bottom, ultimo ? 18 : 0)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Uma linha de dica, com ícone, abaixo de um cartão.
-private struct Dica: View {
-    let icone: String
-    let texto: String
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icone)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Cor.link)
-                .frame(width: 22)
-            Text(texto)
-                .font(Fonte.callout)
-                .foregroundStyle(Paleta.neutro700)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
     }
 }
