@@ -13,6 +13,14 @@ struct TelaDoPlayer: View {
     @State private var aviso: AvisoDoPlayer?
     @State private var tarefaDoAviso: Task<Void, Never>?
     @State private var atualizandoPagamento = false
+    /// A barra de controles recolhida numa aba na lateral.
+    @State private var controlesRecolhidos = false
+    /// Rolagem linha a linha: a posição da rolagem, a altura visível e o último ponto pedido.
+    @State private var posicaoDaRolagem = ScrollPosition()
+    @State private var alturaVisivel: CGFloat = 0
+    @State private var ultimoAlvo: CGFloat = -1
+    /// A faixa de baixo que o iPhone reserva (a da barrinha de início).
+    @State private var margemSeguraDeBaixo: CGFloat = 0
 
     private var livro: LivroGuardado? { app.livroDoTocador }
 
@@ -32,8 +40,14 @@ struct TelaDoPlayer: View {
                 .padding(.horizontal, 26)
                 .padding(.top, 6)
                 .padding(.bottom, 300)
+                .coordinateSpace(.named(ParagrafoView.espacoDoTexto))
             }
             .scrollIndicators(.hidden)
+            .scrollPosition($posicaoDaRolagem)
+            .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.height }) { _, h in alturaVisivel = h }
+            .onPreferenceChange(LinhaDaVoz.self) { y in
+                Task { @MainActor in seguirLinha(y) }
+            }
             .onScrollPhaseChange { _, nova in
                 // O leitor rolou com o dedo: a rolagem automática para (fluxo Ouvir um livro).
                 if nova == .interacting { seguindoAVoz = false }
@@ -43,7 +57,8 @@ struct TelaDoPlayer: View {
                 withAnimation(.easeInOut(duration: 0.4)) { rolagem.scrollTo(p, anchor: UnitPoint(x: 0, y: 0.3)) }
             }
             .onAppear {
-                rolagem.scrollTo(tocador.paragrafoAtual, anchor: UnitPoint(x: 0, y: 0.3))
+                // Depois do primeiro desenho da tela, para a rolagem não voltar ao topo.
+                Task { @MainActor in rolagem.scrollTo(tocador.paragrafoAtual, anchor: UnitPoint(x: 0, y: 0.3)) }
                 if tocador.estado == .parado { tocador.comecarDaPosicaoSalva() }
             }
             .overlay(alignment: .bottom) {
@@ -80,16 +95,32 @@ struct TelaDoPlayer: View {
                     }
                     if app.avisoDeCarencia { avisoDeCarencia }
                     if tocador.estado == .erro { avisoDeErro }
-                    BarraDoPlayer(tocador: tocador, nomeDaVoz: nomeDaVoz, marcar: marcar) { painel in
-                        withAnimation(.spring(duration: 0.35)) { self.painel = painel }
+                    if controlesRecolhidos {
+                        BarraDoPlayer.Aba(tocador: tocador) {
+                            withAnimation(.spring(duration: 0.35)) { controlesRecolhidos = false }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, -10)
+                        .padding(.bottom, 24)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                    } else {
+                        BarraDoPlayer(tocador: tocador, nomeDaVoz: nomeDaVoz, marcar: marcar, abrir: { painel in
+                            withAnimation(.spring(duration: 0.35)) { self.painel = painel }
+                        }, recolher: {
+                            withAnimation(.spring(duration: 0.35)) { controlesRecolhidos = true }
+                        })
+                        // Abre da direita para a esquerda e fecha de volta para a direita, rumo à aba.
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                // A mesma margem dos lados vale para baixo, perto da borda da tela.
+                .padding(.bottom, 10 - margemSeguraDeBaixo)
                 .animation(.snappy, value: aviso)
             }
         }
         .background(Cor.fundo)
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }) { _, m in margemSeguraDeBaixo = m }
         .safeAreaInset(edge: .top) { topo }
         .overlay {
             if tocador.estado == .fim { fimDoLivro }
@@ -217,12 +248,21 @@ struct TelaDoPlayer: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                .padding(.bottom, 10 - margemSeguraDeBaixo)
                 .padding(.top, painel.ocupaATela ? 150 : 0)
                 .gesture(DragGesture().onEnded { if $0.translation.height > 60 { fecharPainel() } })
                 .transition(.move(edge: .bottom))
             }
         }
+    }
+
+    /// Rola o texto para a linha da palavra falada ficar a 30% do alto da tela, a cada linha nova.
+    private func seguirLinha(_ y: CGFloat?) {
+        guard seguindoAVoz, let y, alturaVisivel > 0 else { return }
+        let alvo = max(0, y - alturaVisivel * 0.3)
+        guard abs(alvo - ultimoAlvo) > 8 else { return }
+        ultimoAlvo = alvo
+        withAnimation(.easeInOut(duration: 0.5)) { posicaoDaRolagem.scrollTo(y: alvo) }
     }
 
     private func fecharPainel() {
@@ -378,6 +418,7 @@ struct ParagrafoView: View, Equatable {
                             .onTapGesture { ponto in
                                 aoTocarFrase(frase(em: ponto, desenhos: desenhos, geo: geo) ?? 0)
                             }
+                            .preference(key: LinhaDaVoz.self, value: linhaDaPalavra(desenhos: desenhos, geo: geo))
                     }
                 }
         }
@@ -390,15 +431,44 @@ struct ParagrafoView: View, Equatable {
         let total = (texto as NSString).length
         var inicios = paragrafo.frases.map(\.location).filter { $0 < total }
         if inicios.first != 0 { inicios.insert(0, at: 0) }
+        // A palavra falada vira um pedaço próprio, marcado, para a tela saber em que linha ela está.
+        var cortes = Set(inicios)
+        var palavra: NSRange?
+        if case .atual(let m?) = estado, m.local < total {
+            let r = NSRange(location: m.local, length: max(1, min(m.tamanho, total - m.local)))
+            palavra = r
+            cortes.insert(r.location)
+            if NSMaxRange(r) < total { cortes.insert(NSMaxRange(r)) }
+        }
+        let ordenados = cortes.sorted()
         var resultado = Text("")
-        for (k, inicio) in inicios.enumerated() {
-            let fim = k + 1 < inicios.count ? inicios[k + 1] : total
+        for (k, inicio) in ordenados.enumerated() {
+            let fim = k + 1 < ordenados.count ? ordenados[k + 1] : total
             guard fim > inicio, let rs = Range(NSRange(location: inicio, length: fim - inicio), in: texto),
                   let ra = Range(rs, in: estilizado) else { continue }
-            let pedaco = Text(AttributedString(estilizado[ra])).customAttribute(InicioDaFrase(local: inicio))
+            let daFrase = inicios.last { $0 <= inicio } ?? 0
+            var pedaco = Text(AttributedString(estilizado[ra])).customAttribute(InicioDaFrase(local: daFrase))
+            if palavra?.location == inicio { pedaco = pedaco.customAttribute(PalavraFalada()) }
             resultado = Text("\(resultado)\(pedaco)")
         }
         return resultado
+    }
+
+    static let espacoDoTexto = "texto"
+
+    /// Onde fica, no texto inteiro, o alto da linha da palavra falada.
+    private func linhaDaPalavra(desenhos: Text.LayoutKey.Value, geo: GeometryProxy) -> CGFloat? {
+        guard case .atual(_?) = estado else { return nil }
+        let topo = geo.frame(in: .named(Self.espacoDoTexto)).minY
+        for d in desenhos {
+            let origem = geo[d.origin]
+            for linha in d.layout {
+                for pedaco in linha where pedaco[PalavraFalada.self] != nil {
+                    return topo + origem.y + pedaco.typographicBounds.rect.minY
+                }
+            }
+        }
+        return nil
     }
 
     /// Acha a frase desenhada no ponto tocado. Toque no espaço entre linhas vai para a frase mais perto.
@@ -455,4 +525,13 @@ struct ParagrafoView: View, Equatable {
 /// Marca invisível em cada frase do texto: onde ela começa dentro do parágrafo.
 struct InicioDaFrase: TextAttribute {
     let local: Int
+}
+
+/// Marca invisível na palavra que a voz está falando.
+struct PalavraFalada: TextAttribute {}
+
+/// O alto da linha da palavra falada, no texto inteiro, para a rolagem seguir a voz.
+struct LinhaDaVoz: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
 }

@@ -54,10 +54,19 @@ struct BarraDoPlayer: View {
     let nomeDaVoz: String
     let marcar: () -> Void
     let abrir: (PainelDoPlayer) -> Void
+    /// Recolhe a barra numa aba pequena na lateral da tela.
+    var recolher: () -> Void = {}
     @State private var arrastando: Double?
 
     var body: some View {
         VStack(spacing: 12) {
+            Button(action: recolher) {
+                Capsule().fill(Paleta.neutro600.opacity(0.45)).frame(width: 36, height: 5)
+                    .frame(maxWidth: .infinity, minHeight: 22)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Recolher controles")
+            .padding(.bottom, -10)
             progresso
             HStack {
                 Button { abrir(.velocidade) } label: {
@@ -96,8 +105,58 @@ struct BarraDoPlayer: View {
                 }
             }
         }
-        .padding(EdgeInsets(top: 16, leading: 12, bottom: 12, trailing: 12))
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 32))
+        .padding(EdgeInsets(top: 4, leading: 12, bottom: 12, trailing: 12))
+        .glassEffect(.regular, in: Self.formato)
+        // Arrastar a barra para a direita (ou para baixo) também recolhe.
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { g in
+            guard arrastando == nil else { return }
+            if g.translation.width > 60 || (g.translation.height > 50 && abs(g.translation.width) < 60) { recolher() }
+        })
+    }
+
+    /// Cantos de baixo acompanham a curva da tela do iPhone, já que a barra fica perto da borda.
+    static let formato = UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: 46,
+                                                 bottomTrailingRadius: 46, topTrailingRadius: 32,
+                                                 style: .continuous)
+
+    /// A barra recolhida: uma aba na borda direita, com o play e o botão para abrir de novo.
+    struct Aba: View {
+        let tocador: Tocador
+        let abrir: () -> Void
+
+        var body: some View {
+            VStack(spacing: 6) {
+                Button { tocador.alternar() } label: {
+                    ZStack {
+                        Circle().fill(Cor.play)
+                        if tocador.estado == .preparando {
+                            ProgressView().tint(Cor.creme)
+                        } else {
+                            Image(systemName: tocador.estado == .tocando ? "pause.fill" : "play.fill")
+                                .font(.system(size: 18))
+                                .foregroundStyle(Cor.creme)
+                        }
+                    }
+                    .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel(tocador.estado == .preparando ? "Preparando a voz" : tocador.estado == .tocando ? "Pausar" : "Ouvir")
+                Button(action: abrir) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Cor.texto)
+                        .frame(width: 48, height: 44)
+                }
+                .accessibilityLabel("Mostrar controles")
+            }
+            .padding(EdgeInsets(top: 8, leading: 8, bottom: 6, trailing: 10))
+            .glassEffect(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 30,
+                                                              bottomTrailingRadius: 0, topTrailingRadius: 0,
+                                                              style: .continuous))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 20).onEnded { g in
+                if g.translation.width < -30 { abrir() }
+            })
+        }
     }
 
     // MARK: Progresso do livro
