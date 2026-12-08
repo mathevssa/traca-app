@@ -193,15 +193,23 @@ struct TelaAssinar: View {
         .accessibilityLabel("Como funciona o teste")
     }
 
+    /// Um passo da linha do tempo: a bolinha e, abaixo dela, a linha que desce até o próximo passo.
     private func passo(cor: Color, preenchido: Bool, negrito: String, texto: String, nota: String?, linha: Bool) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Circle()
-                .fill(preenchido ? cor : Cor.fundo)
-                .overlay(Circle().strokeBorder(cor, lineWidth: 2))
-                .frame(width: 24, height: 24)
-                .background(alignment: .top) {
-                    if linha { Rectangle().fill(Paleta.neutro300).frame(width: 2).padding(.top, 26).frame(maxHeight: .infinity).offset(y: 6) }
+            VStack(spacing: 0) {
+                Circle()
+                    .fill(preenchido ? cor : Cor.fundo)
+                    .overlay(Circle().strokeBorder(cor, lineWidth: 2))
+                    .frame(width: 24, height: 24)
+                if linha {
+                    Capsule()
+                        .fill(LinearGradient(colors: [cor, Paleta.neutro300], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 3)
+                        .frame(maxHeight: .infinity)
+                        .padding(.vertical, 4)
                 }
+            }
+            .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(Text(negrito).bold()) \(texto)")
                     .font(Fonte.ui(16))
@@ -211,8 +219,11 @@ struct TelaAssinar: View {
                 }
             }
             .padding(.top, 1)
+            .padding(.bottom, linha ? 18 : 0)
+            .frame(minHeight: linha ? 56 : 0, alignment: .top)
         }
-        .padding(.bottom, linha ? 14 : 0)
+        // A altura do passo é a do texto; a linha estica até ela.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// ASS-001: o que a assinatura libera.
