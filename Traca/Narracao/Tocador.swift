@@ -188,7 +188,15 @@ final class Tocador {
     func alternar() {
         switch estado {
         case .tocando: pausar()
-        case .pausado: comecar()
+        case .pausado:
+            // Pausado sem áudio na fila (a geração foi negada): o play tenta de novo daqui,
+            // e se continuar negado o app mostra de novo Entrar ou Assinar.
+            if player.currentItem == nil {
+                let p = posicaoAtual
+                tocar(aPartirDoParagrafo: p.paragrafo, local: p.deslocamento)
+            } else {
+                comecar()
+            }
         case .parado: comecarDaPosicaoSalva()
         case .fim: tocar(aPartirDoParagrafo: 0)
         case .erro: tentarDeNovo()
