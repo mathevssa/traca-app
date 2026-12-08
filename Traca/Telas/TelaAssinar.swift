@@ -107,6 +107,7 @@ struct LogoDoGoogle: View {
 /// O paywall. Para quem ainda pode testar grátis, mostra a linha do tempo do teste (CMC-008);
 /// para quem já usou o teste, o "Assinar" com os benefícios (ASS-001).
 struct TelaAssinar: View {
+    @Environment(\.openURL) private var abrirURL
     @Environment(EstadoDoApp.self) private var app
     @Environment(\.dismiss) private var fechar
     @State private var plano: Loja.Plano = .anual
@@ -350,10 +351,10 @@ struct TelaAssinar: View {
             HStack(spacing: 0) {
                 link("Restaurar Compras") { Task { await restaurar() } }
                 Text("·").foregroundStyle(Cor.textoSecundario).accessibilityHidden(true)
-                // Termos e Privacidade: os textos vêm da consulta jurídica (pendência do Atlas).
-                link("Termos") {}
+                // Termos e Privacidade: páginas públicas geradas do Atlas (pasta docs, publicada no GitHub).
+                link("Termos") { abrirURL(DocumentosLegais.termos) }
                 Text("·").foregroundStyle(Cor.textoSecundario).accessibilityHidden(true)
-                link("Privacidade") {}
+                link("Privacidade") { abrirURL(DocumentosLegais.privacidade) }
             }
             .font(Fonte.caption)
         }
@@ -417,4 +418,11 @@ struct TelaAssinar: View {
             ? "Ela foi comprada com outra conta do Traça neste iPhone. Entre com aquela conta para usar."
             : "Não encontramos uma assinatura do Traça nesta conta Apple."
     }
+}
+
+/// Onde ficam a Política de Privacidade e os Termos de Uso. O texto vem do Atlas (pasta legal)
+/// e é publicado pelas páginas do GitHub a partir da pasta docs deste repositório.
+enum DocumentosLegais {
+    static let privacidade = URL(string: "https://mathevssa.github.io/traca-app/privacidade/")!
+    static let termos = URL(string: "https://mathevssa.github.io/traca-app/termos/")!
 }
