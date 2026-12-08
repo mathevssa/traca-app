@@ -1,5 +1,7 @@
 import StoreKit
 import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// Player (OUV-001 a OUV-017): o texto com a frase e a palavra faladas destacadas,
 /// rolando sozinho, a barra de controles em vidro e os painéis de velocidade,
@@ -21,6 +23,11 @@ struct TelaDoPlayer: View {
     @State private var ultimoAlvo: CGFloat = -1
     /// A faixa de baixo que o iPhone reserva (a da barrinha de início).
     @State private var margemSeguraDeBaixo: CGFloat = 0
+    /// Onde está a linha da palavra falada (nil quando ela não está desenhada).
+    @State private var ultimaLinha: CGFloat?
+    /// A barra se recolhe sozinha depois de 15 segundos sem toque na tela.
+    @State private var ultimoToque = Date()
+    @State private var observadorDeToques: ToqueNaTela?
 
     private var livro: LivroGuardado? { app.livroDoTocador }
 
@@ -46,7 +53,10 @@ struct TelaDoPlayer: View {
             .scrollPosition($posicaoDaRolagem)
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.height }) { _, h in alturaVisivel = h }
             .onPreferenceChange(LinhaDaVoz.self) { y in
-                Task { @MainActor in seguirLinha(y) }
+                Task { @MainActor in
+                    ultimaLinha = y
+                    seguirLinha(y)
+                }
             }
             .onScrollPhaseChange { _, nova in
                 // O leitor rolou com o dedo: a rolagem automática para (fluxo Ouvir um livro).
@@ -62,18 +72,17 @@ struct TelaDoPlayer: View {
                 if tocador.estado == .parado { tocador.comecarDaPosicaoSalva() }
             }
             .overlay(alignment: .bottom) {
+                ZStack(alignment: .bottomTrailing) {
                 VStack(spacing: 12) {
                     if !seguindoAVoz {
-                        // OUV-003: a pílula para voltar ao ponto da voz.
-                        Button {
-                            seguindoAVoz = true
-                            withAnimation { rolagem.scrollTo(tocador.paragrafoAtual, anchor: UnitPoint(x: 0, y: 0.3)) }
-                        } label: {
-                            Text("Voltar para onde estou")
+                        // OUV-003: a pílula para voltar a acompanhar a voz.
+                        Button { acompanharLeitura(rolagem) } label: {
+                            Text("Acompanhar leitura")
                                 .font(Fonte.ui(15, .semibold))
                                 .foregroundStyle(Cor.texto)
                                 .padding(.horizontal, 18)
                                 .frame(minHeight: 44)
+                                .contentShape(Capsule())
                         }
                         .glassEffect(.regular, in: Capsule())
                     }
@@ -95,15 +104,7 @@ struct TelaDoPlayer: View {
                     }
                     if app.avisoDeCarencia { avisoDeCarencia }
                     if tocador.estado == .erro { avisoDeErro }
-                    if controlesRecolhidos {
-                        BarraDoPlayer.Aba(tocador: tocador) {
-                            withAnimation(.spring(duration: 0.35)) { controlesRecolhidos = false }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.trailing, -10)
-                        .padding(.bottom, 24)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                    } else {
+                    if !controlesRecolhidos {
                         BarraDoPlayer(tocador: tocador, nomeDaVoz: nomeDaVoz, marcar: marcar, abrir: { painel in
                             withAnimation(.spring(duration: 0.35)) { self.painel = painel }
                         }, recolher: {
@@ -113,10 +114,22 @@ struct TelaDoPlayer: View {
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
+                // Com a barra recolhida, a pílula desce até a margem de baixo; a aba fica na borda direita.
+                if controlesRecolhidos {
+                    BarraDoPlayer.Aba(tocador: tocador) {
+                        withAnimation(.spring(duration: 0.35)) { controlesRecolhidos = false }
+                    }
+                    .padding(.trailing, -10)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+                }
+                // A largura toda da tela, para a aba encostar na borda direita.
+                .frame(maxWidth: .infinity, alignment: .bottom)
                 .padding(.horizontal, 10)
                 // A mesma margem dos lados vale para baixo, perto da borda da tela.
                 .padding(.bottom, 10 - margemSeguraDeBaixo)
                 .animation(.snappy, value: aviso)
+                .animation(.spring(duration: 0.35), value: seguindoAVoz)
             }
         }
         .background(Cor.fundo)
@@ -126,7 +139,20 @@ struct TelaDoPlayer: View {
             if tocador.estado == .fim { fimDoLivro }
         }
         .overlay { paineis }
-        .onDisappear { app.avisoNoPlayer = nil }
+        .onDisappear {
+            app.avisoNoPlayer = nil
+            observadorDeToques?.view?.removeGestureRecognizer(observadorDeToques!)
+        }
+        .onAppear { observarToques() }
+        .task {
+            // Recolhe a barra depois de 15 segundos sem toque na tela (decisão de 08/12/2026).
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                if !controlesRecolhidos, painel == nil, Date().timeIntervalSince(ultimoToque) >= 15 {
+                    withAnimation(.spring(duration: 0.35)) { controlesRecolhidos = true }
+                }
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -263,6 +289,28 @@ struct TelaDoPlayer: View {
         guard abs(alvo - ultimoAlvo) > 8 else { return }
         ultimoAlvo = alvo
         withAnimation(.easeInOut(duration: 0.5)) { posicaoDaRolagem.scrollTo(y: alvo) }
+    }
+
+    /// "Acompanhar leitura": volta a seguir a voz e leva o texto até a linha falada.
+    private func acompanharLeitura(_ rolagem: ScrollViewProxy) {
+        seguindoAVoz = true
+        ultimoAlvo = -1
+        if let y = ultimaLinha {
+            seguirLinha(y)
+        } else {
+            withAnimation { rolagem.scrollTo(tocador.paragrafoAtual, anchor: UnitPoint(x: 0, y: 0.3)) }
+        }
+    }
+
+    /// Qualquer toque na tela conta como atividade, sem atrapalhar o toque em si.
+    private func observarToques() {
+        guard observadorDeToques == nil,
+              let janela = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first
+        else { ultimoToque = Date(); return }
+        let r = ToqueNaTela { ultimoToque = Date() }
+        janela.addGestureRecognizer(r)
+        observadorDeToques = r
+        ultimoToque = Date()
     }
 
     private func fecharPainel() {
@@ -534,4 +582,22 @@ struct PalavraFalada: TextAttribute {}
 struct LinhaDaVoz: PreferenceKey {
     static let defaultValue: CGFloat? = nil
     static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
+}
+
+/// Percebe o começo de cada toque na janela e desiste na hora, sem segurar nem cancelar o toque.
+final class ToqueNaTela: UIGestureRecognizer {
+    private let aoTocar: () -> Void
+
+    init(aoTocar: @escaping () -> Void) {
+        self.aoTocar = aoTocar
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        aoTocar()
+        state = .failed
+    }
 }
