@@ -114,6 +114,8 @@ struct TelaDoPlayer: View {
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
+                // A coluna ocupa a largura toda, para a pílula e os avisos ficarem no centro.
+                .frame(maxWidth: .infinity)
                 // Com a barra recolhida, a pílula desce até a margem de baixo; a aba fica na borda direita.
                 if controlesRecolhidos {
                     BarraDoPlayer.Aba(tocador: tocador) {
@@ -123,8 +125,8 @@ struct TelaDoPlayer: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
                 }
-                // A largura toda da tela, para a aba encostar na borda direita.
-                .frame(maxWidth: .infinity, alignment: .bottom)
+                // A largura toda da tela, com a aba sempre na borda direita, mesmo sozinha.
+                .frame(maxWidth: .infinity, alignment: .bottomTrailing)
                 .padding(.horizontal, 10)
                 // A mesma margem dos lados vale para baixo, perto da borda da tela.
                 .padding(.bottom, 10 - margemSeguraDeBaixo)
