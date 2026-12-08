@@ -41,6 +41,8 @@ struct TelaConta: View {
                     notificacoes(conta)
                 }
                 creditoDaAmostra
+                creditoDaVoz
+                documentosLegais
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -315,6 +317,36 @@ struct TelaConta: View {
             .frame(minHeight: 36)
         }
         .accessibilityHint("Abre no Safari")
+    }
+
+    // MARK: Crédito da voz e documentos
+
+    /// O crédito do modelo de voz, como pede o aviso da licença Apache 2.0 da Canora (decisão de 08/12/2026).
+    private var creditoDaVoz: some View {
+        secao("Sobre a voz") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("As vozes Beatriz e Rafael são do modelo Canora Portuguese, da EmpirioLabs, uma versão modificada do Kokoro-82M, da hexgrad, sob a licença Apache 2.0.")
+                    .font(Fonte.ui(15, relativoA: .callout))
+                    .foregroundStyle(Paleta.neutro700)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 20) {
+                    linkExterno("Canora", "https://huggingface.co/empiriolabsai/canora-portuguese")
+                    linkExterno("Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0")
+                }
+            }
+            .padding(EdgeInsets(top: 14, leading: 16, bottom: 12, trailing: 16))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Os Termos de Uso e a Política de Privacidade, abertos no Safari (decisão de 08/12/2026).
+    private var documentosLegais: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            linkExterno("Termos de Uso", DocumentosLegais.termos.absoluteString)
+            linkExterno("Política de Privacidade", DocumentosLegais.privacidade.absoluteString)
+        }
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Sair e excluir

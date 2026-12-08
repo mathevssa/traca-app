@@ -60,6 +60,13 @@ struct PainelEntrar: View {
                 }
             }
 
+            Text(concordancia)
+                .font(Fonte.caption)
+                .foregroundStyle(Color(hex: 0x3D2E25))
+                .tint(Cor.link)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
             VStack(spacing: 2) {
                 if case .fimDosMinutos = tipo {
                     Text("Depois de entrar, você pode testar 7 dias grátis.")
@@ -76,6 +83,22 @@ struct PainelEntrar: View {
         .vidroDePainel()
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+    }
+}
+
+extension PainelEntrar {
+    /// "Ao entrar, você concorda com os Termos de Uso e a Política de Privacidade.", com os dois nomes
+    /// como links (fluxo Começar a usar o Traça, decidido pelo Matheus em 08/12/2026).
+    var concordancia: AttributedString {
+        var texto = AttributedString("Ao entrar, você concorda com os ")
+        var termos = AttributedString("Termos de Uso")
+        termos.link = DocumentosLegais.termos
+        termos.underlineStyle = .single
+        var politica = AttributedString("Política de Privacidade")
+        politica.link = DocumentosLegais.privacidade
+        politica.underlineStyle = .single
+        texto += termos + AttributedString(" e a ") + politica + AttributedString(".")
+        return texto
     }
 }
 
