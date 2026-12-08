@@ -77,8 +77,8 @@ struct BibliotecaTests {
     }
 
     @Test func formataOTempoComoNoCanvas() {
-        #expect(TempoRestante.texto(minutos: 252) == "4 h 12 min")
-        #expect(TempoRestante.texto(minutos: 185) == "3 h 05 min")
-        #expect(TempoRestante.texto(minutos: 37) == "37 min")
+        #expect(TempoRestante.texto(minutos: 252) == "4h 12m")
+        #expect(TempoRestante.texto(minutos: 185) == "3h 05m")
+        #expect(TempoRestante.texto(minutos: 37) == "37m")
     }
 }

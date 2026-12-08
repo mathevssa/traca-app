@@ -309,14 +309,15 @@ enum TempoRestante {
         return Int((Double(palavras) / porMinuto).rounded(.up))
     }
 
-    /// "4 h 12 min", "3 h 05 min" ou "37 min", como no canvas.
+    /// "4h 12m", "3h 05m" ou "37m", com o h e o m colados ao número (decisão de 08/12/2026).
     static func texto(minutos: Int) -> String {
         let m = max(minutos, 1)
-        if m < 60 { return "\(m) min" }
-        return String(format: "%d h %02d min", m / 60, m % 60)
+        if m < 60 { return "\(m)m" }
+        return String(format: "%dh %02dm", m / 60, m % 60)
     }
 
+    /// A estimativa pelas palavras leva o sinal de aproximado: "≈ 7h 28m".
     static func texto(palavras: Int, velocidade: Float) -> String {
-        texto(minutos: minutos(palavras: palavras, velocidade: velocidade))
+        "≈ " + texto(minutos: minutos(palavras: palavras, velocidade: velocidade))
     }
 }
