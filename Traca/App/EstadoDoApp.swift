@@ -113,9 +113,9 @@ final class EstadoDoApp {
         case .expirada:
             return false
         case .antesDoTeste:
-            // Só até 5 minutos de voz do livro importado (objeto Narração, decisão de 13/11/2026).
+            // Só do livro importado e enquanto sobrar tempo dos 5 minutos (objeto Narração, decisão de 08/12/2026).
             let doLivro = minutosGratis.livro == nil || minutosGratis.livro == livro.impressaoDigital
-            return doLivro && !minutosGratis.acabaram && minutosGratis.gerados < MinutosGratis.limite
+            return doLivro && !minutosGratis.acabaram
         }
     }
 
