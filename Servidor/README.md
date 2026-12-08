@@ -28,5 +28,5 @@ TRACA_CHAVE_VOZ=uma-chave-de-teste uvicorn app:app --port 8765
 | Variável | Para quê |
 |---|---|
 | `TRACA_CHAVE_VOZ` | Chave que o app manda. Sem ela, o servidor recusa tudo. |
-| `TRACA_THREADS` | Quantos núcleos a voz usa. Padrão: todos. |
+| `TRACA_NUCLEOS` | Quantas frases são narradas ao mesmo tempo, uma por núcleo, cada uma com sua cópia do modelo. Padrão: todos os núcleos. |
 | `TRACA_MODELO` | Pasta do modelo. Padrão: `modelo/` ao lado do `app.py`. |

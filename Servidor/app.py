@@ -10,95 +10,68 @@ POST /narrar   {"texto": "...", "voz": "beatriz" | "rafael"}
                como o NSString do app.
 GET  /saude    -> {"ok": true}
 
+As frases de um trecho são narradas em paralelo, uma por núcleo, cada núcleo
+com a sua cópia do modelo: assim o servidor rende mais por segundo pago.
 A chave do app vem da variável TRACA_CHAVE_VOZ, nunca do código.
 """
 import base64
 import hmac
 import importlib.util
+import multiprocessing as mp
 import os
 import re
 import subprocess
 import tempfile
-import threading
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-import torch
 from fastapi import FastAPI, Header, HTTPException
-from kokoro import KModel
 from pydantic import BaseModel, Field
 
 MODELO = Path(os.environ.get("TRACA_MODELO", Path(__file__).parent / "modelo"))
 CHAVE = os.environ.get("TRACA_CHAVE_VOZ", "")
+NUCLEOS = int(os.environ.get("TRACA_NUCLEOS", os.cpu_count() or 2))
 VOZES = ("beatriz", "rafael")
 TAXA = 24000
 MAX_FONEMAS = 480          # a Canora pede no máximo ~500 fonemas por chamada
 MAX_CARACTERES = 20000     # um trecho de 5 minutos tem ~4.700; folga para parágrafos longos
-
-torch.set_num_threads(int(os.environ.get("TRACA_THREADS", os.cpu_count() or 2)))
-
-_spec = importlib.util.spec_from_file_location("g2p_pt", MODELO / "g2p_pt.py")
-_g2p_mod = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_g2p_mod)
-g2p = _g2p_mod.PortugueseG2P()
-modelo = KModel(repo_id="hexgrad/Kokoro-82M", config=str(MODELO / "config.json"),
-                model=str(MODELO / "canora-portuguese.pth")).eval()
-pacotes = {v: torch.load(MODELO / f"voices/{v}.pt", weights_only=True) for v in VOZES}
-_trava = threading.Lock()   # um trecho por vez usa todos os núcleos
-
-app = FastAPI(title="Traça · voz")
 PALAVRA = re.compile(r"[\w]+(?:[-'’][\w]+)*")
 
 
-class Pedido(BaseModel):
-    texto: str = Field(min_length=1, max_length=MAX_CARACTERES)
-    voz: str
+def _carregar_g2p():
+    spec = importlib.util.spec_from_file_location("g2p_pt", MODELO / "g2p_pt.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.PortugueseG2P()
 
 
-def _utf16(texto: str):
-    """Posição UTF-16 de cada caractere do texto (mais uma no fim)."""
-    pos = [0]
-    for c in texto:
-        pos.append(pos[-1] + (2 if ord(c) > 0xFFFF else 1))
-    return pos
+# ---------- o que roda em cada núcleo ----------
+
+_w = {}
 
 
-def _pedacos(texto: str):
-    """Corta o texto em frases (e frases longas em partes), guardando onde cada uma começa."""
-    for linha in re.finditer(r"[^\n]+", texto):
-        for frase in re.finditer(r"\S.*?(?:[.!?…]+[\"”’)»]*(?=\s|$)|$)", linha.group()):
-            ini = linha.start() + frase.start()
-            yield from _dividir(frase.group().rstrip(), ini)
+def _iniciar_nucleo():
+    import torch
+    from kokoro import KModel
+    torch.set_num_threads(1)
+    _w["torch"] = torch
+    _w["g2p"] = _carregar_g2p()
+    _w["modelo"] = KModel(repo_id="hexgrad/Kokoro-82M", config=str(MODELO / "config.json"),
+                          model=str(MODELO / "canora-portuguese.pth")).eval()
+    _w["pacotes"] = {v: torch.load(MODELO / f"voices/{v}.pt", weights_only=True) for v in VOZES}
 
 
-def _dividir(frase: str, ini: int):
-    if not frase.strip():
-        return
-    if len(g2p(frase)[0]) <= MAX_FONEMAS:
-        yield frase, ini
-        return
-    partes = list(re.finditer(r"[^,;:—]+[,;:—]*\s*", frase))
-    if len(partes) <= 1:  # sem vírgula: corta por palavras
-        partes = list(re.finditer(r"(?:\S+\s*){1,40}", frase))
-    atual, comeco = "", None
-    for p in partes:
-        teste = atual + p.group()
-        if atual and len(g2p(teste.strip())[0]) > MAX_FONEMAS:
-            yield atual.rstrip(), ini + comeco
-            atual, comeco = p.group(), p.start()
-        else:
-            if comeco is None:
-                comeco = p.start()
-            atual = teste
-    if atual.strip():
-        yield atual.rstrip(), ini + comeco
-
-
-def _narrar_frase(frase: str, pacote):
+def _narrar_frase(args):
+    """Narra uma frase. Devolve o áudio e, para cada palavra, (começo, fim, segundos)."""
+    frase, voz = args
+    torch, g2p, modelo = _w["torch"], _w["g2p"], _w["modelo"]
     fonemas, _ = g2p(frase)
     if not fonemas.strip():
         return np.zeros(0, dtype=np.float32), []
+    pacote = _w["pacotes"][voz]
     with torch.no_grad():
         saida = modelo(fonemas, pacote[min(len(fonemas), 510) - 1], 1.0, return_output=True)
     audio = saida.audio.numpy()
@@ -123,13 +96,79 @@ def _narrar_frase(frase: str, pacote):
     else:
         # A pronúncia não casou palavra por palavra (número por extenso, sigla):
         # reparte o tempo da frase pelo tamanho das palavras.
-        fala = comecos[1] if len(comecos) > 1 else 0
         total = len(audio) / TAXA
-        inicio = fala * por_unidade / TAXA
+        inicio = (comecos[1] if len(comecos) > 1 else 0) * por_unidade / TAXA
         pesos = np.array([len(p.group()) + 1 for p in palavras], dtype=float)
         acum = np.concatenate([[0], np.cumsum(pesos)])[:-1] / max(pesos.sum(), 1)
         tempos = list(inicio + acum * (total - inicio) * 0.92)
-    return audio, list(zip(palavras, tempos))
+    return audio, [(p.start(), p.end(), float(t)) for p, t in zip(palavras, tempos)]
+
+
+def _aquecer(_):
+    return True
+
+
+# ---------- o servidor ----------
+
+estado = {}
+
+
+@asynccontextmanager
+async def ciclo(_app):
+    estado["g2p"] = _carregar_g2p()
+    pool = ProcessPoolExecutor(NUCLEOS, mp_context=mp.get_context("spawn"), initializer=_iniciar_nucleo)
+    list(pool.map(_aquecer, range(NUCLEOS)))   # cada núcleo carrega o modelo antes do primeiro pedido
+    estado["pool"] = pool
+    yield
+    pool.shutdown()
+
+
+app = FastAPI(title="Traça · voz", lifespan=ciclo)
+
+
+class Pedido(BaseModel):
+    texto: str = Field(min_length=1, max_length=MAX_CARACTERES)
+    voz: str
+
+
+def _utf16(texto: str):
+    """Posição UTF-16 de cada caractere do texto (mais uma no fim)."""
+    pos = [0]
+    for c in texto:
+        pos.append(pos[-1] + (2 if ord(c) > 0xFFFF else 1))
+    return pos
+
+
+def _pedacos(texto: str):
+    """Corta o texto em frases (e frases longas em partes), guardando onde cada uma começa."""
+    for linha in re.finditer(r"[^\n]+", texto):
+        for frase in re.finditer(r"\S.*?(?:[.!?…]+[\"”’)»]*(?=\s|$)|$)", linha.group()):
+            ini = linha.start() + frase.start()
+            yield from _dividir(frase.group().rstrip(), ini)
+
+
+def _dividir(frase: str, ini: int):
+    g2p = estado["g2p"]
+    if not frase.strip():
+        return
+    if len(g2p(frase)[0]) <= MAX_FONEMAS:
+        yield frase, ini
+        return
+    partes = list(re.finditer(r"[^,;:—]+[,;:—]*\s*", frase))
+    if len(partes) <= 1:  # sem vírgula: corta por palavras
+        partes = list(re.finditer(r"(?:\S+\s*){1,40}", frase))
+    atual, comeco = "", None
+    for p in partes:
+        teste = atual + p.group()
+        if atual and len(g2p(teste.strip())[0]) > MAX_FONEMAS:
+            yield atual.rstrip(), ini + comeco
+            atual, comeco = p.group(), p.start()
+        else:
+            if comeco is None:
+                comeco = p.start()
+            atual = teste
+    if atual.strip():
+        yield atual.rstrip(), ini + comeco
 
 
 def _m4a(audio: np.ndarray) -> bytes:
@@ -152,19 +191,19 @@ def narrar(pedido: Pedido, authorization: str = Header(default="")):
         raise HTTPException(status_code=401, detail="chave inválida")
     if pedido.voz not in VOZES:
         raise HTTPException(status_code=400, detail="voz desconhecida")
-    texto, pacote, u16 = pedido.texto, pacotes[pedido.voz], _utf16(pedido.texto)
-    blocos, marcas, posicao = [], [], 0
-    with _trava:
-        for frase, ini in _pedacos(texto):
-            audio, palavras = _narrar_frase(frase, pacote)
-            for p, t in palavras:
-                a, b = ini + p.start(), ini + p.end()
-                marcas.append({"local": u16[a], "tamanho": u16[b] - u16[a],
-                               "inicio": round(posicao / TAXA + float(t), 3)})
-            blocos.append(audio)
-            posicao += len(audio)
-    if not blocos:
+    texto, u16 = pedido.texto, _utf16(pedido.texto)
+    pedacos = list(_pedacos(texto))
+    if not pedacos:
         raise HTTPException(status_code=400, detail="texto sem palavras")
+    resultados = estado["pool"].map(_narrar_frase, [(f, pedido.voz) for f, _ in pedacos])
+    blocos, marcas, posicao = [], [], 0
+    for (_, ini), (audio, palavras) in zip(pedacos, resultados):
+        for a, b, t in palavras:
+            a, b = ini + a, ini + b
+            marcas.append({"local": u16[a], "tamanho": u16[b] - u16[a],
+                           "inicio": round(posicao / TAXA + t, 3)})
+        blocos.append(audio)
+        posicao += len(audio)
     audio = np.concatenate(blocos)
     return {"formato": "m4a", "audio": base64.b64encode(_m4a(audio)).decode(),
             "duracao": round(len(audio) / TAXA, 3), "marcas": marcas}
