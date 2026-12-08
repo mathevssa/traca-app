@@ -81,7 +81,7 @@ struct TelaAjuda: View {
                 .frame(width: 44, height: 44)
                 .background(Cor.marca, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text("O jeito mais rápido")
+                Text("O jeito mais prático")
                     .font(Fonte.ui(17, .semibold))
                     .foregroundStyle(Cor.texto)
                 Text("De outro app: abra o arquivo, toque em Compartilhar e escolha o Traça.")
