@@ -147,6 +147,10 @@
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>TracaServidorDeVoz</key>
+	<string>$(TRACA_SERVIDOR_VOZ)</string>
+	<key>TracaChaveDeVoz</key>
+	<string>$(TRACA_CHAVE_VOZ)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>YoungSerif-Regular.ttf</string>

@@ -371,7 +371,7 @@ struct TelaDoPlayer: View {
     }
 
     private var nomeDaVoz: String {
-        VozDoIPhone().vozes.first { $0.id == tocador.idDaVozEscolhida }?.nome ?? ""
+        Vozes.nome(de: tocador.idDaVozEscolhida)
     }
 
     // MARK: Marcar e avisos

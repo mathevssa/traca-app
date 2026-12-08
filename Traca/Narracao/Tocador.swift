@@ -7,6 +7,7 @@ import UIKit
 ///
 /// - Gera cada trecho só quando vai ser ouvido, a partir de onde a voz vai tocar,
 ///   e o próximo enquanto o atual toca, para a voz não parar na virada (objeto Narração).
+/// - O que fica pronto é guardado no aparelho e não é gerado de novo.
 /// - Tenta de novo sozinho até 3 vezes quando a geração falha.
 /// - Troca de voz no meio do livro vale a partir do próximo capítulo.
 /// - Timer de sono, e a voz continua com a tela bloqueada, com os controles do iOS.
@@ -81,7 +82,8 @@ final class Tocador {
     private var capituloDoTimer: Int?
     private var tarefaDoTimer: Task<Void, Never>?
 
-    private let pasta: URL
+    /// Onde as narrações prontas deste livro ficam guardadas no aparelho.
+    private let narracoes: NarracoesGuardadas
     private let player = AVQueuePlayer()
 
     private struct Chave: Hashable {
@@ -89,7 +91,6 @@ final class Tocador {
         let voz: String
     }
     private var audios: [Chave: AudioGerado] = [:]
-    private var tarefas: [Chave: Task<AudioGerado, Error>] = [:]
     private var fila: Task<Void, Never>?
     private var chaveDoItem: [ObjectIdentifier: Chave] = [:]
     /// O último trecho posto na fila do tocador.
@@ -109,7 +110,7 @@ final class Tocador {
     /// Parar quando a voz sair desta frase (fim dos 5 minutos grátis).
     private var pararDepoisDaFrase: (paragrafo: Int, fim: Int, entao: () -> Void)?
 
-    init(livro: LivroLido, voz: ServicoDeVoz, idDaVoz: String, posicao: Posicao? = nil) {
+    init(livro: LivroLido, voz: ServicoDeVoz, idDaVoz: String, narracoes: NarracoesGuardadas, posicao: Posicao? = nil) {
         self.livro = livro
         self.voz = voz
         self.idDaVoz = idDaVoz
@@ -119,10 +120,10 @@ final class Tocador {
         self.localInicial = posicao?.paragrafo == p ? posicao?.deslocamento ?? 0 : 0
         var acumulado = 0
         self.somas = livro.texto.paragrafos.map { acumulado += TextoDoLivro.contarPalavras($0.texto); return acumulado }
-        pasta = FileManager.default.temporaryDirectory.appendingPathComponent("narracoes/\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: true)
+        self.narracoes = narracoes
         player.actionAtItemEnd = .advance
         player.defaultRate = velocidade
+        recarregarNarracoes()
         observarTempo()
         observarFimDosItens()
         observarInterrupcoes()
@@ -155,6 +156,7 @@ final class Tocador {
         estado = .preparando
         ultimoPedidoComErro = nil
         let alvo = Posicao(paragrafo: p, deslocamento: local)
+        recarregarNarracoes()
         Task {
             do {
                 let vozDoTrecho = vozParaTrecho(comecandoEm: alvo)
@@ -162,7 +164,9 @@ final class Tocador {
                 if let pronto = audioPronto(cobrindo: alvo, voz: vozDoTrecho) {
                     audio = pronto
                 } else {
-                    guard let trecho = CortadorDeTrechos.trecho(aPartirDe: alvo, em: texto) else { return }
+                    // Ponto sem narração: um trecho curto primeiro, para a voz começar logo.
+                    guard let trecho = CortadorDeTrechos.trecho(aPartirDe: alvo, em: texto,
+                                                               palavras: CortadorDeTrechos.palavrasDoPrimeiroTrecho) else { return }
                     if let pode = podeGerar, !pode(trecho) {
                         estado = .pausado
                         aoNegarGeracao?()
@@ -375,6 +379,14 @@ final class Tocador {
 
     // MARK: Geração
 
+    /// Junta as narrações guardadas no aparelho, inclusive o primeiro minuto gerado na importação.
+    private func recarregarNarracoes() {
+        for a in narracoes.todas() {
+            let chave = Chave(inicio: a.trecho.inicio, voz: a.voz)
+            if audios[chave] == nil { audios[chave] = a }
+        }
+    }
+
     /// Um áudio já pronto que cobre esta posição, com esta voz. Parte do livro com narração
     /// pronta não é gerada de novo (objeto Narração, atributo Trecho).
     private func audioPronto(cobrindo p: Posicao, voz: String) -> AudioGerado? {
@@ -393,28 +405,34 @@ final class Tocador {
         throw ultimoErro!
     }
 
-    /// As gerações acontecem uma de cada vez, em fila.
+    /// As gerações acontecem uma de cada vez, em fila. O que fica pronto é guardado no aparelho.
     private func audio(_ trecho: Trecho, voz idVoz: String) async throws -> AudioGerado {
         let chave = Chave(inicio: trecho.inicio, voz: idVoz)
         if let pronto = audios[chave] { return pronto }
-        if let andando = tarefas[chave] { return try await andando.value }
+        // A importação pode estar gerando este mesmo trecho (o primeiro minuto do livro).
+        if let andando = narracoes.emAndamento(trecho.inicio, voz: idVoz) {
+            let a = try await andando.value
+            audios[chave] = a
+            return a
+        }
         let anterior = fila
-        let destino = pasta.appendingPathComponent("\(UUID().uuidString).caf")
+        let destino = narracoes.novoArquivo(extensao: voz.extensao)
         let (servico, texto) = (self.voz, livro.texto)
         let tarefa = Task {
             await anterior?.value
             return try await servico.gerar(trecho, de: texto, voz: idVoz, destino: destino)
         }
-        tarefas[chave] = tarefa
+        narracoes.registrar(tarefa, trecho.inicio, voz: idVoz)
         fila = Task { _ = try? await tarefa.value }
         do {
             let a = try await tarefa.value
+            narracoes.registrar(nil, trecho.inicio, voz: idVoz)
+            narracoes.guardar(a)
             audios[chave] = a
-            tarefas[chave] = nil
             aoGerar?(a)
             return a
         } catch {
-            tarefas[chave] = nil
+            narracoes.registrar(nil, trecho.inicio, voz: idVoz)
             throw error
         }
     }
@@ -605,6 +623,5 @@ final class Tocador {
         let c = MPRemoteCommandCenter.shared()
         [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.skipForwardCommand, c.skipBackwardCommand].forEach { $0.removeTarget(nil) }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        try? FileManager.default.removeItem(at: pasta)
     }
 }

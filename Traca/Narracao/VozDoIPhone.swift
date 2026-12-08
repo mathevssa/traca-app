@@ -1,16 +1,18 @@
 import AVFoundation
 
-/// Voz provisória da Fase 0: a voz do próprio iPhone (AVSpeechSynthesizer).
+/// Voz provisória: a voz do próprio iPhone (AVSpeechSynthesizer). Só entra quando o app
+/// é compilado sem o endereço do servidor de voz (Config/Secrets.xcconfig).
 ///
 /// Em vez de falar direto no alto-falante, ela grava o áudio num arquivo e anota o tempo
-/// de cada palavra, do mesmo jeito que a Inworld vai fazer. Assim o tocador, o destaque
+/// de cada palavra, do mesmo jeito que a Canora faz. Assim o tocador, o destaque
 /// das palavras e a tela bloqueada funcionam igual com as duas vozes.
 ///
 /// O tempo de cada palavra vem do aviso "vou falar esta palavra" que a voz dá enquanto grava:
 /// a palavra começa no ponto do áudio que já tinha sido gravado naquele momento.
-/// É uma aproximação boa para a voz provisória; a Inworld devolve o tempo exato.
+/// É uma aproximação boa para a voz provisória; a Canora devolve o tempo de cada palavra.
 final class VozDoIPhone: ServicoDeVoz {
     private let sintetizador = AVSpeechSynthesizer()
+    let extensao = "caf"
 
     var vozes: [OpcaoDeVoz] {
         AVSpeechSynthesisVoice.speechVoices()

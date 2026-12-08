@@ -9,7 +9,7 @@ O que o app faz, as regras e as telas estão no [Atlas do Traça](https://github
 O app é construído em fases, cada uma testada no iPhone do Matheus antes da próxima:
 
 1. **Fase 0 · riscos técnicos:** PDF com texto fora de ordem, arquivos MOBI e AZW3, texto acompanhando a voz palavra por palavra.
-2. **Fase 1 · o coração:** importar um livro, gerar a voz em trechos, tocar com o texto acompanhando e com a tela bloqueada. Começa com a voz do próprio iPhone, provisória, e troca pela Canora quando o servidor de voz estiver no ar.
+2. **Fase 1 · o coração:** importar um livro, gerar a voz em trechos, tocar com o texto acompanhando e com a tela bloqueada. A voz é a Canora, gerada no servidor de voz do Traça.
 3. **Fase 2 · o app de quem ouve:** biblioteca, busca, todos os formatos, capítulos, marcações, velocidade, vozes e timer.
 4. **Fase 3 · conta e assinatura:** login com Apple e Google, os 5 minutos grátis, o teste de 7 dias, os planos e o painel. Depende da conta de desenvolvedor da Apple.
 5. **Fase 4 · acabamento e envio:** conferência das 55 telas contra o canvas, privacidade, teste com leitores pelo TestFlight e envio para a revisão da Apple.
@@ -20,6 +20,7 @@ O app é construído em fases, cada uma testada no iPhone do Matheus antes da pr
 - Identificador do app: `app.traca.ios`. Não muda depois de publicado.
 - Só iPhone, iOS 26 no mínimo, só em retrato e sempre no modo claro.
 - Fontes da marca (Young Serif e Hanken Grotesk) ficam em `Traca/Fontes`, com as licenças OFL.
+- O endereço e a chave do servidor de voz ficam em `Config/Secrets.xcconfig`, que o Git ignora. Para criar, copie `Config/Secrets.exemplo.xcconfig` e preencha. Sem esse arquivo, o app usa a voz provisória do próprio iPhone.
 - Livros de teste ficam fora do Git, em `~/traca-livros-teste` (fora de Documentos, que o macOS bloqueia para o simulador). Sem eles, os testes de leitura são pulados.
 
 ## Conta e assinatura enquanto não há conta paga da Apple

@@ -81,6 +81,12 @@ final class EstadoDoApp {
         set { UserDefaults.standard.set(newValue, forKey: "voz") }
     }
 
+    /// A voz escolhida, ou a primeira da lista (a Beatriz) se o leitor ainda não escolheu.
+    static var vozInicial: String {
+        let opcoes = Vozes.servico.vozes
+        return opcoes.first { $0.id == idDaVozEscolhida }?.id ?? opcoes.first?.id ?? ""
+    }
+
     /// A biblioteca do livro que está tocando: a do leitor ou a da amostra.
     var bibliotecaDoTocador: Biblioteca { tocandoAmostra ? amostra : biblioteca }
 
@@ -174,10 +180,10 @@ final class EstadoDoApp {
                 biblioteca.aviso = .erro(.corrompido)
                 return
             }
-            let voz = VozDoIPhone()
-            let opcoes = voz.vozes
-            let id = opcoes.first { $0.id == Self.idDaVozEscolhida }?.id ?? opcoes.first?.id ?? ""
-            let novo = Tocador(livro: lido, voz: voz, idDaVoz: id, posicao: livro.terminado ? .inicio : livro.posicao)
+            let voz = Vozes.servico
+            let novo = Tocador(livro: lido, voz: voz, idDaVoz: Self.vozInicial,
+                               narracoes: bibliotecaDoTocador.narracoes(de: livro.id),
+                               posicao: livro.terminado ? .inicio : livro.posicao)
             let livroID = livro.id
             let texto = lido.texto
             novo.aoMudarPosicao = { [weak self] posicao in
@@ -244,12 +250,56 @@ final class EstadoDoApp {
             return
         }
         let primeiro = !biblioteca.jaImportou
-        guard let livro = await biblioteca.importar(acesso == .antesDoTeste ? Array(urls.prefix(1)) : urls) else { return }
+        let antes = Set(biblioteca.livros.map(\.id))
+        let livro = await biblioteca.importar(acesso == .antesDoTeste ? Array(urls.prefix(1)) : urls)
+        for novo in biblioteca.livros where !antes.contains(novo.id) { gerarPrimeiroMinuto(de: novo) }
+        guard let livro else { return }
         if biblioteca.aviso == .repetido {
             biblioteca.aviso = nil
             abrir(livro, comAviso: .repetido)
         } else if primeiro {
             caminho = [.escolherVoz(livro.id)]
+        }
+    }
+
+    /// Na importação, gera cerca de 1 minuto do começo do livro nas duas vozes, para o primeiro
+    /// play começar na hora (objeto Narração, decidido em 08/12/2026). Só se o leitor pode gerar
+    /// narração nova e há internet; se não der, nada aparece e a geração normal vale no play.
+    /// Não gasta os 5 minutos grátis.
+    private func gerarPrimeiroMinuto(de livro: LivroGuardado) {
+        guard rede.conectada else { return }
+        switch acesso {
+        case .liberado(let emTeste):
+            if emTeste, geradoNoTeste >= Self.tetoDoTeste { return }
+        case .antesDoTeste:
+            let doLivro = minutosGratis.livro == nil || minutosGratis.livro == livro.impressaoDigital
+            guard doLivro, !minutosGratis.acabaram else { return }
+        case .carencia, .expirada:
+            return
+        }
+        let biblioteca = self.biblioteca
+        guard let texto = biblioteca.texto(de: livro),
+              let trecho = CortadorDeTrechos.trecho(aPartirDe: .inicio, em: texto,
+                                                    palavras: CortadorDeTrechos.palavrasDoPrimeiroMinuto) else { return }
+        let narracoes = biblioteca.narracoes(de: livro.id)
+        let servico = Vozes.servico
+        // A voz que vai tocar primeiro sai antes; as duas em sequência, para não ligar dois servidores.
+        let ids = servico.vozes.map(\.id)
+        let vozes = ids.filter { $0 == Self.vozInicial } + ids.filter { $0 != Self.vozInicial }
+        var anterior: Task<AudioGerado, Error>?
+        for voz in vozes where narracoes.emAndamento(trecho.inicio, voz: voz) == nil {
+            let espera = anterior
+            let destino = narracoes.novoArquivo(extensao: servico.extensao)
+            let tarefa = Task {
+                _ = try? await espera?.value
+                return try await servico.gerar(trecho, de: texto, voz: voz, destino: destino)
+            }
+            narracoes.registrar(tarefa, trecho.inicio, voz: voz)
+            anterior = tarefa
+            Task {
+                defer { narracoes.registrar(nil, trecho.inicio, voz: voz) }
+                if let audio = try? await tarefa.value { narracoes.guardar(audio) }
+            }
         }
     }
 

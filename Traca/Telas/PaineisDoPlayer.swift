@@ -588,7 +588,7 @@ struct PainelDeVozes: View {
         }
         .padding(EdgeInsets(top: 8, leading: 18, bottom: 22, trailing: 18))
         .vidroDePainel()
-        .onAppear { vozes = VozDoIPhone().vozes }
+        .onAppear { vozes = Vozes.servico.vozes }
         .onDisappear { amostra.parar() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Vozes")
@@ -601,7 +601,7 @@ struct PainelDeVozes: View {
             Button {
                 if tocando { amostra.parar() } else {
                     if tocador.estado == .tocando { tocador.pausar() }
-                    amostra.tocar(voz.id, texto: textoDaAmostra)
+                    amostra.tocar(voz.id)
                 }
             } label: {
                 Image(systemName: tocando ? "pause.fill" : "play.fill")
@@ -643,14 +643,6 @@ struct PainelDeVozes: View {
         .frame(minHeight: 68)
         .background(marcada ? Paleta.laranja100 : .clear, in: RoundedRectangle(cornerRadius: 16))
         .overlay(alignment: .bottom) { if !marcada { Rectangle().fill(Cor.fundoSutil).frame(height: 1) } }
-    }
-
-    /// A amostra lê a frase do livro onde a voz está.
-    private var textoDaAmostra: String {
-        let t = tocador.texto
-        guard tocador.paragrafoAtual < t.paragrafos.count else { return "" }
-        let p = t.paragrafos[tocador.paragrafoAtual]
-        return p.frases.prefix(2).map { (p.texto as NSString).substring(with: $0) }.joined()
     }
 }
 

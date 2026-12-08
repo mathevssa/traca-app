@@ -59,7 +59,7 @@ struct TelaEscolherVoz: View {
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottom) { confirmar }
         .onAppear {
-            vozes = VozDoIPhone().vozes
+            vozes = Vozes.servico.vozes
             // A primeira voz da lista vem pré-selecionada (fluxo Começar a usar o Traça).
             escolhida = escolhida ?? vozes.first?.id
         }
@@ -71,7 +71,8 @@ struct TelaEscolherVoz: View {
         let tocando = amostra.tocando == voz.id
         return HStack(spacing: 14) {
             Button {
-                tocando ? amostra.parar() : amostra.tocar(voz.id, texto: textoDaAmostra)
+                tocando ? amostra.parar() : amostra.tocar(voz.id, de: app.biblioteca.narracoes(de: livroID),
+                                                         texto: livro.flatMap(app.biblioteca.texto(de:)))
             } label: {
                 Image(systemName: tocando ? "pause.fill" : "play.fill")
                     .font(.system(size: 16))
@@ -132,46 +133,75 @@ struct TelaEscolherVoz: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
     }
-
-    /// A amostra lê o começo do próprio livro do leitor.
-    private var textoDaAmostra: String {
-        guard let livro, let texto = app.biblioteca.texto(de: livro) else { return "" }
-        var amostra = ""
-        for p in texto.paragrafos where p.tipo == .corpo && p.texto.count > 40 {
-            amostra = p.frases.prefix(2).map { (p.texto as NSString).substring(with: $0) }.joined()
-            break
-        }
-        return amostra
-    }
 }
 
-/// Toca a amostra de uma voz direto no alto-falante.
+/// Toca a amostra curta de uma voz.
+///
+/// Se o começo do livro já foi gerado nessa voz (o primeiro minuto, na importação), a amostra
+/// lê o próprio livro e para no fim de uma frase. Senão, toca a amostra que vem dentro do app:
+/// a primeira frase de *Vidas Secas*.
 @Observable
-final class Amostra: NSObject, AVSpeechSynthesizerDelegate {
+final class Amostra {
     private(set) var tocando: String?
-    private let sintetizador = AVSpeechSynthesizer()
+    private var player: AVPlayer?
+    private var observadorDoFim: Any?
+    private var observadorDoArquivo: NSObjectProtocol?
 
-    override init() {
-        super.init()
-        sintetizador.delegate = self
-    }
+    /// Duração mínima da amostra tirada do livro, antes de parar no fim de uma frase.
+    private static let duracaoMinima: TimeInterval = 8
 
-    func tocar(_ voz: String, texto: String) {
+    func tocar(_ voz: String, de narracoes: NarracoesGuardadas? = nil, texto: TextoDoLivro? = nil) {
         parar()
+        var arquivo = Bundle.main.url(forResource: "amostra-\(voz)", withExtension: "m4a")
+        var fim: TimeInterval?
+        if let narracoes, let texto,
+           let doLivro = narracoes.todas().first(where: { $0.voz == voz && $0.trecho.inicio == .inicio }) {
+            arquivo = doLivro.arquivo
+            fim = Self.fimDeFrase(em: doLivro, texto: texto)
+        }
+        guard let arquivo else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
-        let fala = AVSpeechUtterance(string: texto)
-        fala.voice = AVSpeechSynthesisVoice(identifier: voz)
+        let item = AVPlayerItem(url: arquivo)
+        let p = AVPlayer(playerItem: item)
+        if let fim {
+            let momento = NSValue(time: CMTime(seconds: fim, preferredTimescale: 600))
+            observadorDoFim = p.addBoundaryTimeObserver(forTimes: [momento], queue: .main) { [weak self] in
+                MainActor.assumeIsolated { self?.parar() }
+            }
+        }
+        observadorDoArquivo = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.parar() }
+        }
+        player = p
         tocando = voz
-        sintetizador.speak(fala)
+        p.play()
     }
 
     func parar() {
-        sintetizador.stopSpeaking(at: .immediate)
+        player?.pause()
+        if let o = observadorDoFim { player?.removeTimeObserver(o) }
+        if let o = observadorDoArquivo { NotificationCenter.default.removeObserver(o) }
+        observadorDoFim = nil
+        observadorDoArquivo = nil
+        player = nil
         tocando = nil
     }
 
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.tocando = nil }
+    /// O momento em que a voz começa a primeira palavra depois de uma frase terminada,
+    /// passados alguns segundos de amostra.
+    private static func fimDeFrase(em audio: AudioGerado, texto: TextoDoLivro) -> TimeInterval? {
+        let marcas = audio.marcas
+        for (i, m) in marcas.enumerated() where i + 1 < marcas.count && marcas[i + 1].inicio >= duracaoMinima {
+            guard m.paragrafo < texto.paragrafos.count else { continue }
+            let ns = texto.paragrafos[m.paragrafo].texto as NSString
+            let fimDaPalavra = m.local + m.tamanho
+            guard fimDaPalavra <= ns.length else { continue }
+            let depois = ns.substring(from: fimDaPalavra).prefix(3)
+            let palavra = ns.substring(with: NSRange(location: m.local, length: m.tamanho))
+            if (palavra + depois).contains(where: { ".!?…".contains($0) }) { return marcas[i + 1].inicio }
+        }
+        return nil
     }
 }

@@ -99,6 +99,11 @@ final class Biblioteca {
     private var indice: URL { pasta.appendingPathComponent("indice.json") }
     private func pasta(de id: UUID) -> URL { pasta.appendingPathComponent(id.uuidString, isDirectory: true) }
 
+    /// As narrações prontas de um livro, guardadas na pasta dele: excluir o livro apaga junto.
+    func narracoes(de id: UUID) -> NarracoesGuardadas {
+        NarracoesGuardadas(pasta: pasta(de: id).appendingPathComponent("narracoes", isDirectory: true))
+    }
+
     // MARK: Importar
 
     /// Importa um ou mais arquivos. Devolve o livro a abrir: o importado (quando é um só)

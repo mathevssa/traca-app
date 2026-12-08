@@ -26,13 +26,26 @@ nonisolated struct OpcaoDeVoz: Hashable, Identifiable {
     let nome: String
 }
 
-/// A peça trocável da voz. Hoje é a voz do próprio iPhone; depois, a Inworld.
+/// A peça trocável da voz: a Canora, no servidor de voz do Traça, ou a voz provisória do iPhone
+/// quando o app é compilado sem o endereço do servidor.
 /// O resto do app só conversa com este contrato, então a troca não mexe em mais nada.
 protocol ServicoDeVoz {
     var vozes: [OpcaoDeVoz] { get }
+    /// O tipo do arquivo de áudio que a voz grava ("m4a", "caf").
+    var extensao: String { get }
 
     /// Gera o áudio de um trecho e grava em `destino`.
     func gerar(_ trecho: Trecho, de texto: TextoDoLivro, voz: String, destino: URL) async throws -> AudioGerado
+}
+
+/// A voz que o app usa: a Canora quando o servidor de voz está configurado
+/// (Config/Secrets.xcconfig), senão a voz provisória do iPhone.
+enum Vozes {
+    static let servico: ServicoDeVoz = VozDaCanora.configurada ?? VozDoIPhone()
+
+    static func nome(de id: String) -> String {
+        servico.vozes.first { $0.id == id }?.nome ?? ""
+    }
 }
 
 extension ServicoDeVoz {
