@@ -244,7 +244,7 @@ struct TelaBiblioteca: View {
     // MARK: Grade
 
     private func grade(_ livros: [LivroGuardado], comImportacoes: Bool) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 18) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], alignment: .leading, spacing: 18) {
             if comImportacoes {
                 ForEach(biblioteca.importando) { CardImportando(importacao: $0) }
             }
