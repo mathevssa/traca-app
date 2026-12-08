@@ -3,7 +3,10 @@ import SwiftUI
 /// Ajuda: como colocar um livro no Traça, os formatos aceitos e como salvar um arquivo no iPhone.
 /// Abre pelo botão de ajuda no topo da Biblioteca (pedido do Matheus em 08/12/2026).
 /// Texto aprovado pelo Matheus em 08/12/2026 (fluxo Importar e excluir livros, Ajuda).
+/// Nas Boas-vindas (CMC-013), `escolherLivro` vem preenchido: os passos 1 e 3 mudam, porque ainda não há
+/// o + nem a Biblioteca, e o botão "Escolher um livro do iPhone" fica fixo no fim (decisão de 08/12/2026).
 struct TelaAjuda: View {
+    var escolherLivro: (() -> Void)? = nil
     @Environment(\.dismiss) private var fechar
 
     var body: some View {
@@ -19,6 +22,18 @@ struct TelaAjuda: View {
             .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom) {
+            if let escolherLivro {
+                BotaoPrincipal(titulo: "Escolher um livro do iPhone", icone: "doc.badge.plus") {
+                    escolherLivro()
+                    fechar()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .background(Cor.fundo.opacity(0.92))
+            }
+        }
         .background(Cor.fundo)
         .overlay(alignment: .topTrailing) {
             Button { fechar() } label: {
@@ -61,12 +76,19 @@ struct TelaAjuda: View {
             Sobretitulo(texto: "Importar um livro")
             destaqueCompartilhar
             VStack(spacing: 0) {
-                Passo(numero: 1, icone: "plus", titulo: "Toque no +",
-                      texto: "Ele fica no topo da Biblioteca.")
+                if escolherLivro == nil {
+                    Passo(numero: 1, icone: "plus", titulo: "Toque no +",
+                          texto: "Ele fica no topo da Biblioteca.")
+                } else {
+                    Passo(numero: 1, icone: "doc.badge.plus", titulo: "Toque em Escolher um livro do iPhone",
+                          texto: "O botão fica no fim desta tela.")
+                }
                 Passo(numero: 2, icone: "folder", titulo: "Escolha o arquivo",
                       texto: "O app Arquivos abre. Você pode escolher vários livros de uma vez.")
                 Passo(numero: 3, icone: "waveform", titulo: "Pronto para ouvir",
-                      texto: "O livro aparece na Biblioteca. Toque nele para começar.", ultimo: true)
+                      texto: escolherLivro == nil
+                          ? "O livro aparece na Biblioteca. Toque nele para começar."
+                          : "Você escolhe a voz e o livro começa a tocar.", ultimo: true)
             }
             .cartao()
         }

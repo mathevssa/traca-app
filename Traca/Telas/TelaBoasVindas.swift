@@ -7,6 +7,9 @@ struct TelaBoasVindas: View {
     @State private var escolhendoArquivo = false
     @State private var importando = false
     @State private var erro: ErroDeLeitura?
+    @State private var mostrandoAjuda = false
+    /// Tocou em "Escolher um livro do iPhone" dentro da ajuda: o seletor abre quando ela fechar.
+    @State private var escolherAoFecharAjuda = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
@@ -21,6 +24,8 @@ struct TelaBoasVindas: View {
                     .foregroundStyle(Paleta.neutro700)
             }
             ouvindoAgora
+            linkDeAjuda
+                .padding(.top, -12)
             Spacer(minLength: 0)
             rodape
         }
@@ -30,9 +35,46 @@ struct TelaBoasVindas: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Cor.fundo)
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $mostrandoAjuda, onDismiss: {
+            if escolherAoFecharAjuda {
+                escolherAoFecharAjuda = false
+                escolhendoArquivo = true
+            }
+        }) {
+            // CMC-013: a ajuda, na versão do começo (decisão de 08/12/2026).
+            TelaAjuda(escolherLivro: { escolherAoFecharAjuda = true })
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Cor.fundo)
+        }
         .fileImporter(isPresented: $escolhendoArquivo, allowedContentTypes: Formato.tiposAceitos) { resultado in
             if case let .success(url) = resultado { importar(url) }
         }
+    }
+
+    /// CMC-012: o link para a página Como trazer seus livros.
+    private var linkDeAjuda: some View {
+        Button { mostrandoAjuda = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Cor.marca)
+                    .frame(width: 34, height: 34)
+                    .background(Paleta.laranja100, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text("Como trazer seus livros")
+                    .font(Fonte.ui(16, .semibold))
+                    .foregroundStyle(Cor.texto)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Cor.textoSecundario)
+            }
+            .padding(.leading, 10)
+            .padding(.trailing, 14)
+            .frame(minHeight: 52)
+            .background(Cor.fundoElevado, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Cor.fundoSutil))
+        }
+        .buttonStyle(.plain)
     }
 
     /// Exemplo do texto acompanhando a voz, como no canvas.
