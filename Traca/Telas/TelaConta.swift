@@ -40,6 +40,7 @@ struct TelaConta: View {
                     assinatura
                     notificacoes(conta)
                 }
+                creditoDaAmostra
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -278,6 +279,39 @@ struct TelaConta: View {
             centro.removeAllPendingNotificationRequests()
         }
         await atualizarAvisos()
+    }
+
+    // MARK: Crédito do livro de amostra
+
+    /// O crédito que a licença CC BY-SA 4.0 da Wikisource pede pelo texto de Vidas Secas (decisão de 08/12/2026).
+    private var creditoDaAmostra: some View {
+        secao("Sobre o livro de amostra") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Vidas Secas, de Graciliano Ramos (1ª edição, 1938), em domínio público. Texto da Wikisource, com a grafia atualizada pelo Traça, sob a licença CC BY-SA 4.0.")
+                    .font(Fonte.ui(15, relativoA: .callout))
+                    .foregroundStyle(Paleta.neutro700)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 20) {
+                    linkExterno("Wikisource", "https://pt.wikisource.org/wiki/Vidas_seccas")
+                    linkExterno("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR")
+                }
+            }
+            .padding(EdgeInsets(top: 14, leading: 16, bottom: 12, trailing: 16))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func linkExterno(_ titulo: String, _ endereco: String) -> some View {
+        Link(destination: URL(string: endereco)!) {
+            HStack(spacing: 4) {
+                Text(titulo)
+                Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+            }
+            .font(Fonte.ui(15, .semibold, relativoA: .callout))
+            .foregroundStyle(Cor.link)
+            .frame(minHeight: 36)
+        }
+        .accessibilityHint("Abre no Safari")
     }
 
     // MARK: Sair e excluir
