@@ -1,70 +1,150 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FFF1E3">
 <title>Política de Privacidade · Traça</title>
 <style>
-@font-face { font-family: "Young Serif"; src: url("../fontes/YoungSerif-Regular.ttf"); }
-@font-face { font-family: "Hanken Grotesk"; src: url("../fontes/HankenGrotesk.ttf"); font-weight: 100 900; }
-:root { color-scheme: light; }
-body { margin: 0; background: #FFF1E3; color: #1C1410; font: 17px/1.6 "Hanken Grotesk", -apple-system, sans-serif; }
-main { max-width: 680px; margin: 0 auto; padding: 48px 22px 80px; }
+@font-face { font-family: "Young Serif"; src: url("../fontes/YoungSerif-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../fontes/HankenGrotesk.ttf"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: light;
+  --creme: #FFF1E3; --papel: #FFF8F1; --borda: #E6CFB9; --sutil: #F5E3D0;
+  --texto: #1C1410; --corpo: #2E221B; --secundario: #7A6352;
+  --marca: #D9541E; --link: #A33C10; --laranja100: #FBE0D2; --laranja800: #7E2E0C;
+  --serif: "Young Serif", Georgia, serif; --sans: "Hanken Grotesk", -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--creme); color: var(--corpo); font: 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-underline-offset: 3px; }
+mark { background: var(--laranja100); color: var(--laranja800); padding: 1px 5px; border-radius: 5px; font-weight: 600; font-size: .92em; }
+strong { color: var(--texto); }
+
+.capa-laranja { background: var(--marca); color: var(--creme); position: relative; overflow: hidden; }
+.capa-laranja .barras { position: absolute; right: max(24px, calc(50% - 540px)); top: 70px; width: min(34vw, 340px); opacity: .16; }
+.curva { display: block; width: 100%; height: 70px; margin-top: -1px; }
+.topo { position: relative; z-index: 2; }
+.topo .faixa { max-width: 1080px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .marca { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
-.marca svg { width: 36px; height: 36px; }
-.marca span { font-family: "Young Serif", Georgia, serif; color: #D9541E; font-size: 26px; letter-spacing: -0.04em; line-height: 1; }
-h1 { font-family: "Young Serif", Georgia, serif; font-weight: 400; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; margin: 28px 0 8px; }
-h2 { font-size: 21px; margin: 40px 0 8px; }
-h3 { font-size: 17px; margin: 28px 0 4px; }
-p, li { color: #2E221B; }
-ul { padding-left: 22px; }
-a { color: #A33C10; }
-mark { background: #FBE0D2; color: #7E2E0C; padding: 0 3px; border-radius: 4px; }
-table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 12px 0; }
-th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid #E6CFB9; }
-th { color: #4F3D32; }
-main > p:nth-of-type(1) { color: #7A6352; font-size: 15px; }
+.marca svg { width: 32px; height: 32px; }
+.marca span { font-family: var(--serif); color: var(--marca); font-size: 24px; letter-spacing: -.04em; line-height: 1; }
+.capa-laranja .marca span { color: var(--creme); }
+.abas { display: flex; gap: 4px; background: rgba(255,241,227,.16); padding: 4px; border-radius: 999px; }
+.abas a { text-decoration: none; color: var(--creme); font-weight: 600; font-size: 14px; padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
+.abas a[aria-current] { background: var(--creme); color: var(--marca); }
+
+.capa { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 64px 24px 24px; }
+.sobretitulo { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,241,227,.78); margin: 0 0 12px; }
+h1 { font-family: var(--serif); font-weight: 400; color: var(--creme); font-size: clamp(36px, 6vw, 56px); line-height: 1.05; letter-spacing: -.025em; margin: 0 0 20px; max-width: 14em; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; color: rgba(255,241,227,.85); font-size: 15px; }
+.meta mark { background: rgba(255,241,227,.2); color: var(--creme); }
+.selo { display: inline-flex; align-items: center; gap: 7px; background: var(--creme); color: var(--marca); font-weight: 600; font-size: 14px; padding: 5px 12px; border-radius: 999px; }
+.selo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--marca); }
+
+.grade { max-width: 1080px; margin: 0 auto; padding: 24px 24px 56px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start; }
+.sumario { position: sticky; top: 28px; }
+.sumario p { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--secundario); margin: 0 0 10px; }
+.sumario ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--borda); }
+.sumario a { display: flex; gap: 10px; padding: 5px 0 5px 14px; margin-left: -2px; border-left: 2px solid transparent; color: var(--secundario); text-decoration: none; font-size: 14.5px; line-height: 1.35; }
+.sumario a:hover { color: var(--texto); border-left-color: var(--marca); }
+.sumario li { padding: 0; margin: 0; }
+.sumario li::before { display: none; }
+.sumario a b { font-family: var(--serif); font-weight: 400; color: var(--marca); min-width: 1.4em; }
+
+.texto { max-width: 680px; }
+.texto > .intro p:first-child { font-size: 19px; color: var(--texto); }
+section { padding-top: 8px; }
+section + section { margin-top: 36px; border-top: 1px solid var(--borda); padding-top: 36px; }
+h2 { font-family: var(--serif); font-weight: 400; color: var(--texto); font-size: 28px; line-height: 1.2; letter-spacing: -.015em; margin: 0 0 14px; }
+.numero { display: block; font-family: var(--serif); color: var(--marca); font-size: 15px; letter-spacing: .04em; margin-bottom: 6px; }
+h3 { font-size: 17px; color: var(--texto); margin: 26px 0 6px; }
+p { margin: 0 0 14px; }
+ul { margin: 0 0 14px; padding: 0; list-style: none; }
+li { position: relative; padding-left: 22px; margin-bottom: 8px; }
+li::before { content: ""; position: absolute; left: 4px; top: .7em; width: 7px; height: 7px; border-radius: 50%; background: var(--marca); }
+
+section.destaque { background: var(--marca); color: var(--creme); border: 0; border-radius: 26px; padding: 30px 30px 16px; margin-top: 0; box-shadow: 0 18px 40px -22px rgba(126,46,12,.7); }
+section.destaque + section { border-top: 0; }
+.destaque h2, .destaque strong { color: var(--creme); }
+.destaque .numero { color: rgba(255,241,227,.7); }
+.destaque li { padding-left: 34px; margin-bottom: 12px; color: var(--creme); font-size: 17.5px; }
+.destaque li::before { content: "✓"; left: 0; top: .15em; width: 22px; height: 22px; line-height: 22px; text-align: center; font-size: 12px; font-weight: 800; color: var(--marca); background: var(--creme); }
+
+.tabela { margin: 6px 0 16px; border: 1px solid var(--borda); border-radius: 16px; overflow: hidden; background: var(--papel); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+th { background: var(--sutil); color: var(--texto); text-align: left; font-size: 13px; font-weight: 700; letter-spacing: .03em; padding: 11px 14px; }
+td { padding: 12px 14px; vertical-align: top; border-top: 1px solid var(--borda); }
+td:first-child { color: var(--texto); font-weight: 600; }
+
+.rodape { background: var(--marca); }
+.rodape .marca span { color: var(--creme); }
+.proximo { box-shadow: 0 10px 24px -16px rgba(0,0,0,.5); }
+.rodape .faixa { max-width: 1080px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+.proximo { text-decoration: none; display: flex; flex-direction: column; background: var(--creme); border: 0; border-radius: 16px; padding: 14px 20px; }
+.proximo small { color: var(--secundario); font-size: 13px; }
+.proximo span { font-family: var(--serif); color: var(--texto); font-size: 20px; }
+
+@media (max-width: 860px) {
+  .grade { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; }
+  .sumario { position: static; background: var(--papel); border: 1px solid var(--borda); border-radius: 18px; padding: 18px 20px 12px; }
+  .capa { padding-top: 40px; }
+  .capa-laranja .barras { top: auto; bottom: 18px; width: 30vw; opacity: .12; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16.5px; }
+  .topo .faixa { padding: 10px 16px; }
+  .curva { height: 36px; }
+  .capa-laranja .barras { display: none; }
+  .capa, .grade { padding-left: 18px; padding-right: 18px; }
+  .rodape .faixa { padding-left: 18px; padding-right: 18px; }
+  section.destaque { padding: 24px 20px 10px; border-radius: 20px; }
+  .tabela { border: 0; background: none; border-radius: 0; }
+  table, thead, tbody, tr, td { display: block; }
+  thead { display: none; }
+  tr { background: var(--papel); border: 1px solid var(--borda); border-radius: 14px; padding: 6px 4px; margin-bottom: 10px; }
+  td { border: 0; padding: 6px 12px; }
+  td::before { content: attr(data-rotulo); display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--secundario); }
+}
+@media print {
+  .topo, .sumario, .rodape { display: none; }
+  .grade { display: block; padding-top: 0; }
+  body { background: #fff; }
+}
 </style></head>
-<body><main>
-<a class="marca" href="../" aria-label="Traça">
-<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#D9541E"/>
-<path d="M14 77 Q32 67 50 77 Q68 67 86 77 M28 58 L28 48 M39 60 L39 36 M50 62 L50 23 M61 60 L61 34 M72 58 L72 46" fill="none" stroke="#FFF1E3" stroke-width="8.5" stroke-linecap="round"/></svg>
-<span>traça</span></a>
+<body>
+<div class="capa-laranja">
+<svg class="barras" viewBox="20 18 60 50" aria-hidden="true"><path d="M28 58 L28 48 M39 60 L39 36 M50 62 L50 23 M61 60 L61 34 M72 58 L72 46" fill="none" stroke="#FFF1E3" stroke-width="7" stroke-linecap="round"/></svg>
+<header class="topo"><div class="faixa">
+<a class="marca" href="../" aria-label="Traça"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#FFF1E3"/>
+<path d="M14 77 Q32 67 50 77 Q68 67 86 77 M28 58 L28 48 M39 60 L39 36 M50 62 L50 23 M61 60 L61 34 M72 58 L72 46" fill="none" stroke="#D9541E" stroke-width="8.5" stroke-linecap="round"/></svg><span>traça</span></a>
+<nav class="abas" aria-label="Documentos"><a href="../privacidade/" aria-current="page">Privacidade</a><a href="../termos/">Termos</a></nav>
+</div></header>
+<div class="capa">
+<p class="sobretitulo">Política de Privacidade</p>
 <h1>Política de Privacidade do Traça</h1>
-<p>Versão preliminar, em revisão jurídica. Última atualização: <mark>[DATA DA PUBLICAÇÃO]</mark>.</p>
-<p>O Traça é um app de iPhone que transforma os livros que você já tem em audiolivro, com uma voz de inteligência artificial e o texto na tela acompanhando a voz. Esta política explica, em linguagem direta, quais dados o Traça usa, para quê, com quem eles são compartilhados e como você controla tudo isso. Ela segue a Lei Geral de Proteção de Dados (Lei 13.709/2018, a LGPD) e o Marco Civil da Internet (Lei 12.965/2014).</p>
-<h2>Quem é o responsável pelos seus dados</h2>
+<div class="meta"><span class="selo">Versão preliminar, em revisão jurídica</span><span>Última atualização: <mark>[DATA DA PUBLICAÇÃO]</mark>.</span></div>
+</div>
+</div>
+<svg class="curva" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H1440 V40 Q1080 90 720 40 Q360 90 0 40 Z" fill="#D9541E"/></svg>
+<div class="grade">
+<nav class="sumario" aria-label="Nesta página"><p>Nesta página</p><ol><li><a href="#quem-e-o-responsavel-pelos-seus-dados"><b>01</b>Quem é o responsável pelos seus dados</a></li><li><a href="#o-resumo"><b>02</b>O resumo</a></li><li><a href="#antes-de-entrar-na-sua-conta"><b>03</b>Antes de entrar na sua conta</a></li><li><a href="#os-dados-que-o-traca-usa"><b>04</b>Os dados que o Traça usa</a></li><li><a href="#para-que-usamos-e-com-qual-base-legal"><b>05</b>Para que usamos e com qual base legal</a></li><li><a href="#com-quem-os-dados-sao-compartilhados"><b>06</b>Com quem os dados são compartilhados</a></li><li><a href="#por-quanto-tempo-guardamos"><b>07</b>Por quanto tempo guardamos</a></li><li><a href="#seus-direitos"><b>08</b>Seus direitos</a></li><li><a href="#seguranca"><b>09</b>Segurança</a></li><li><a href="#menores-de-idade"><b>10</b>Menores de idade</a></li><li><a href="#mudancas-nesta-politica"><b>11</b>Mudanças nesta política</a></li><li><a href="#contato"><b>12</b>Contato</a></li></ol></nav>
+<article class="texto">
+<div class="intro"><p>O Traça é um app de iPhone que transforma os livros que você já tem em audiolivro, com uma voz de inteligência artificial e o texto na tela acompanhando a voz. Esta política explica, em linguagem direta, quais dados o Traça usa, para quê, com quem eles são compartilhados e como você controla tudo isso. Ela segue a Lei Geral de Proteção de Dados (Lei 13.709/2018, a LGPD) e o Marco Civil da Internet (Lei 12.965/2014).</p></div>
+<section id="quem-e-o-responsavel-pelos-seus-dados"><h2><span class="numero">01</span>Quem é o responsável pelos seus dados</h2>
 <p>O Traça é oferecido por <mark>[RAZÃO SOCIAL]</mark>, CNPJ <mark>[CNPJ]</mark>, com sede em <mark>[ENDEREÇO]</mark>. É quem decide como seus dados são usados, o que a LGPD chama de controlador.</p>
-<p>O encarregado pelo tratamento de dados é <mark>[NOME DO ENCARREGADO]</mark>, que atende pelo e-mail <mark>[E-MAIL DE CONTATO]</mark>.</p>
-<h2>O resumo</h2>
-<ul>
-<li>Seus livros são seus. O Traça só usa o texto deles para gerar a voz que você vai ouvir e para guardar sua biblioteca.</li>
-<li>O áudio gerado fica só no seu iPhone.</li>
-<li>O Traça não vende seus dados e não usa seus livros nem seus dados para treinar modelos de inteligência artificial.</li>
-<li>O pagamento é feito pela Apple. O Traça nunca vê o número do seu cartão.</li>
-<li>Você pode excluir sua conta, e tudo o que está nela, pelo próprio app.</li>
-</ul>
-<h2>Antes de entrar na sua conta</h2>
+<p>O encarregado pelo tratamento de dados é <mark>[NOME DO ENCARREGADO]</mark>, que atende pelo e-mail <mark>[E-MAIL DE CONTATO]</mark>.</p></section>
+<section id="o-resumo" class="destaque"><h2><span class="numero">02</span>O resumo</h2>
+<ul><li>Seus livros são seus. O Traça só usa o texto deles para gerar a voz que você vai ouvir e para guardar sua biblioteca.</li><li>O áudio gerado fica só no seu iPhone.</li><li>O Traça não vende seus dados e não usa seus livros nem seus dados para treinar modelos de inteligência artificial.</li><li>O pagamento é feito pela Apple. O Traça nunca vê o número do seu cartão.</li><li>Você pode excluir sua conta, e tudo o que está nela, pelo próprio app.</li></ul></section>
+<section id="antes-de-entrar-na-sua-conta"><h2><span class="numero">03</span>Antes de entrar na sua conta</h2>
 <p>Você pode importar um livro e ouvir os 5 minutos grátis sem criar conta e sem informar nome ou e-mail. Nesse momento:</p>
-<ul>
-<li>O livro fica só no seu iPhone.</li>
-<li>Para gerar a voz, o app envia ao servidor de voz do Traça o texto do trecho que você vai ouvir. Ao importar um livro, o app já envia o texto do primeiro minuto, para a voz começar na hora.</li>
-<li>O app guarda no próprio iPhone quanto dos 5 minutos grátis já foi usado, para que eles valham uma vez por aparelho.</li>
-</ul>
-<h2>Os dados que o Traça usa</h2>
+<ul><li>O livro fica só no seu iPhone.</li><li>Para gerar a voz, o app envia ao servidor de voz do Traça o texto do trecho que você vai ouvir. Ao importar um livro, o app já envia o texto do primeiro minuto, para a voz começar na hora.</li><li>O app guarda no próprio iPhone quanto dos 5 minutos grátis já foi usado, para que eles valham uma vez por aparelho.</li></ul></section>
+<section id="os-dados-que-o-traca-usa"><h2><span class="numero">04</span>Os dados que o Traça usa</h2>
 <h3>Dados da conta</h3>
 <p>A conta é criada quando você começa o teste grátis, entrando com a Apple ou com o Google. O Traça não tem senha própria. Recebemos do provedor que você escolheu:</p>
-<ul>
-<li>o identificador da sua conta Apple ou Google, que reconhece você no próximo login;</li>
-<li>o seu e-mail (com a Apple, pode ser o e-mail oculto que ela gera, e ele funciona como qualquer outro);</li>
-<li>o seu nome, quando o provedor envia.</li>
-</ul>
+<ul><li>o identificador da sua conta Apple ou Google, que reconhece você no próximo login;</li><li>o seu e-mail (com a Apple, pode ser o e-mail oculto que ela gera, e ele funciona como qualquer outro);</li><li>o seu nome, quando o provedor envia.</li></ul>
 <p>Também guardamos a data em que a conta foi criada e se você aceita receber e-mails de novidades. Essa opção começa desligada.</p>
 <h3>Seus livros</h3>
-<ul>
-<li><strong>O arquivo do livro</strong> que você importa fica guardado no servidor do Traça, ligado à sua conta, para sua biblioteca aparecer em outro iPhone em que você entrar. Uma cópia fica no seu aparelho.</li>
-<li><strong>A posição de leitura e as marcações</strong> que você faz também ficam guardadas na sua conta.</li>
-<li><strong>O texto dos trechos</strong> que você vai ouvir é enviado ao servidor de voz, que gera o áudio e devolve o tempo de cada palavra, para o texto acompanhar a voz. O servidor de voz usa o texto só para gerar o áudio e não o guarda.</li>
-<li><strong>O áudio gerado</strong> fica guardado só no seu iPhone. Em outro aparelho, a voz é gerada de novo conforme você ouve.</li>
-</ul>
+<ul><li><strong>O arquivo do livro</strong> que você importa fica guardado no servidor do Traça, ligado à sua conta, para sua biblioteca aparecer em outro iPhone em que você entrar. Uma cópia fica no seu aparelho.</li><li><strong>A posição de leitura e as marcações</strong> que você faz também ficam guardadas na sua conta.</li><li><strong>O texto dos trechos</strong> que você vai ouvir é enviado ao servidor de voz, que gera o áudio e devolve o tempo de cada palavra, para o texto acompanhar a voz. O servidor de voz usa o texto só para gerar o áudio e não o guarda.</li><li><strong>O áudio gerado</strong> fica guardado só no seu iPhone. Em outro aparelho, a voz é gerada de novo conforme você ouve.</li></ul>
 <p>Ninguém da equipe do Traça lê seus livros. Eles não são compartilhados com outros leitores, não são publicados e não são usados para nenhuma outra finalidade.</p>
 <h3>Assinatura</h3>
 <p>A assinatura é comprada e cobrada pela App Store. A Apple informa ao Traça o plano, o estado da assinatura (em teste, ativa, em carência ou expirada) e as datas do período. O Traça não recebe os dados do seu cartão.</p>
@@ -72,51 +152,40 @@ main > p:nth-of-type(1) { color: #7A6352; font-size: 15px; }
 <p>Para cada trecho de narração gerado, registramos a duração do áudio e a conta que o gerou. Isso serve para acompanhar o custo da voz e decidir os limites do serviço.</p>
 <p>O servidor também guarda registros técnicos de acesso, como o endereço IP e a data e a hora de cada pedido, sem o texto do livro.</p>
 <h3>O que fica só no seu iPhone</h3>
-<p>O lembrete de que o teste grátis está acabando é uma notificação do próprio iPhone e só aparece se você permitir. A velocidade da voz, a voz escolhida e o áudio gerado também ficam só no aparelho.</p>
-<h2>Para que usamos e com qual base legal</h2>
-<table><thead><tr><th>Para quê</th><th>Dados</th><th>Base legal (LGPD, art. 7º)</th></tr></thead><tbody>
-<tr><td>Criar e manter sua conta, guardar sua biblioteca e gerar a voz dos seus livros</td><td>Conta, livros, posição, marcações, texto dos trechos</td><td>Execução do contrato com você</td></tr>
-<tr><td>Liberar o acesso conforme a assinatura</td><td>Estado da assinatura</td><td>Execução do contrato com você</td></tr>
-<tr><td>Mandar e-mails sobre a conta e a assinatura</td><td>E-mail</td><td>Execução do contrato com você</td></tr>
-<tr><td>Mandar e-mails de novidades</td><td>E-mail</td><td>Seu consentimento, que você dá e retira na tela Conta</td></tr>
-<tr><td>Acompanhar o custo da voz e decidir os limites do serviço</td><td>Duração da narração gerada e conta</td><td>Legítimo interesse do Traça</td></tr>
-<tr><td>Manter a segurança e cumprir a lei</td><td>Registros de acesso</td><td>Cumprimento de obrigação legal (Marco Civil da Internet)</td></tr>
-</tbody></table>
-<h2>Com quem os dados são compartilhados</h2>
+<p>O lembrete de que o teste grátis está acabando é uma notificação do próprio iPhone e só aparece se você permitir. A velocidade da voz, a voz escolhida e o áudio gerado também ficam só no aparelho.</p></section>
+<section id="para-que-usamos-e-com-qual-base-legal"><h2><span class="numero">05</span>Para que usamos e com qual base legal</h2>
+<div class="tabela"><table><thead><tr><th>Para quê</th><th>Dados</th><th>Base legal (LGPD, art. 7º)</th></tr></thead><tbody>
+<tr><td data-rotulo="Para quê">Criar e manter sua conta, guardar sua biblioteca e gerar a voz dos seus livros</td><td data-rotulo="Dados">Conta, livros, posição, marcações, texto dos trechos</td><td data-rotulo="Base legal (LGPD, art. 7º)">Execução do contrato com você</td></tr>
+<tr><td data-rotulo="Para quê">Liberar o acesso conforme a assinatura</td><td data-rotulo="Dados">Estado da assinatura</td><td data-rotulo="Base legal (LGPD, art. 7º)">Execução do contrato com você</td></tr>
+<tr><td data-rotulo="Para quê">Mandar e-mails sobre a conta e a assinatura</td><td data-rotulo="Dados">E-mail</td><td data-rotulo="Base legal (LGPD, art. 7º)">Execução do contrato com você</td></tr>
+<tr><td data-rotulo="Para quê">Mandar e-mails de novidades</td><td data-rotulo="Dados">E-mail</td><td data-rotulo="Base legal (LGPD, art. 7º)">Seu consentimento, que você dá e retira na tela Conta</td></tr>
+<tr><td data-rotulo="Para quê">Acompanhar o custo da voz e decidir os limites do serviço</td><td data-rotulo="Dados">Duração da narração gerada e conta</td><td data-rotulo="Base legal (LGPD, art. 7º)">Legítimo interesse do Traça</td></tr>
+<tr><td data-rotulo="Para quê">Manter a segurança e cumprir a lei</td><td data-rotulo="Dados">Registros de acesso</td><td data-rotulo="Base legal (LGPD, art. 7º)">Cumprimento de obrigação legal (Marco Civil da Internet)</td></tr>
+</tbody></table></div></section>
+<section id="com-quem-os-dados-sao-compartilhados"><h2><span class="numero">06</span>Com quem os dados são compartilhados</h2>
 <p>O Traça não vende, não aluga e não troca seus dados. Eles passam apenas pelos serviços necessários para o app funcionar:</p>
-<ul>
-<li><strong>Apple</strong>, para o login com a Apple e para a compra e a cobrança da assinatura.</li>
-<li><strong>Google</strong>, para o login com o Google, e o Google Cloud, que hospeda o servidor de voz no Brasil, na região de São Paulo.</li>
-<li><strong><mark>[SERVIÇO QUE GUARDA AS CONTAS]</mark></strong>, que hospeda as contas e os livros, em <mark>[LOCAL]</mark>.</li>
-</ul>
+<ul><li><strong>Apple</strong>, para o login com a Apple e para a compra e a cobrança da assinatura.</li><li><strong>Google</strong>, para o login com o Google, e o Google Cloud, que hospeda o servidor de voz no Brasil, na região de São Paulo.</li><li><strong><mark>[SERVIÇO QUE GUARDA AS CONTAS]</mark></strong>, que hospeda as contas e os livros, em <mark>[LOCAL]</mark>.</li></ul>
 <p>Esses serviços tratam os dados em nome do Traça e seguem as próprias políticas de privacidade. A Apple e o Google podem processar os dados do login fora do Brasil, com as garantias que a LGPD exige para transferência internacional.</p>
-<p>Também podemos compartilhar dados quando uma lei ou uma ordem judicial obrigar.</p>
-<h2>Por quanto tempo guardamos</h2>
-<ul>
-<li>Os dados da conta e os livros ficam guardados enquanto a conta existir.</li>
-<li>Quando você exclui a conta, apagamos a conta, os livros, as posições e as marcações no servidor, e o app apaga o áudio do seu iPhone.</li>
-<li>Os registros de acesso ficam guardados por 6 meses, como exige o Marco Civil da Internet, e depois são apagados.</li>
-<li>Se a assinatura expirar, sua biblioteca continua guardada, para você voltar de onde parou se assinar de novo. Se não quiser isso, exclua o livro ou a conta.</li>
-</ul>
-<h2>Seus direitos</h2>
+<p>Também podemos compartilhar dados quando uma lei ou uma ordem judicial obrigar.</p></section>
+<section id="por-quanto-tempo-guardamos"><h2><span class="numero">07</span>Por quanto tempo guardamos</h2>
+<ul><li>Os dados da conta e os livros ficam guardados enquanto a conta existir.</li><li>Quando você exclui a conta, apagamos a conta, os livros, as posições e as marcações no servidor, e o app apaga o áudio do seu iPhone.</li><li>Os registros de acesso ficam guardados por 6 meses, como exige o Marco Civil da Internet, e depois são apagados.</li><li>Se a assinatura expirar, sua biblioteca continua guardada, para você voltar de onde parou se assinar de novo. Se não quiser isso, exclua o livro ou a conta.</li></ul></section>
+<section id="seus-direitos"><h2><span class="numero">08</span>Seus direitos</h2>
 <p>Pela LGPD, você pode pedir a qualquer momento:</p>
-<ul>
-<li>a confirmação de que tratamos seus dados e o acesso a eles;</li>
-<li>a correção de dados incompletos ou errados;</li>
-<li>a anonimização, o bloqueio ou a exclusão de dados desnecessários ou tratados fora da lei;</li>
-<li>a portabilidade dos seus dados para outro serviço;</li>
-<li>a exclusão dos dados tratados com o seu consentimento;</li>
-<li>a informação sobre com quem compartilhamos seus dados;</li>
-<li>a revisão de decisões tomadas só por meios automáticos;</li>
-<li>a retirada do seu consentimento.</li>
-</ul>
-<p>Excluir livros e excluir a conta você faz direto no app. Para os outros pedidos, escreva para <mark>[E-MAIL DE CONTATO]</mark>. Respondemos em até 15 dias. Se achar que seus direitos não foram respeitados, você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD), em <a href="https://gov.br/anpd">gov.br/anpd</a>.</p>
-<h2>Segurança</h2>
-<p>Os dados viajam criptografados entre o app e os servidores. O acesso ao servidor de voz exige uma chave do app, e só a equipe responsável pelo serviço tem acesso aos servidores. Nenhum sistema é totalmente imune a falhas. Se acontecer um incidente de segurança que possa trazer risco a você, avisaremos você e a ANPD, como manda a lei.</p>
-<h2>Menores de idade</h2>
-<p>O Traça é para maiores de 18 anos. Não coletamos de propósito dados de menores. Se soubermos que uma conta é de um menor, ela será excluída.</p>
-<h2>Mudanças nesta política</h2>
-<p>Se esta política mudar, a data no topo é atualizada. Quando a mudança for importante, avisamos no app antes de ela valer.</p>
-<h2>Contato</h2>
-<p><mark>[RAZÃO SOCIAL]</mark> · <mark>[E-MAIL DE CONTATO]</mark></p>
-</main></body></html>
+<ul><li>a confirmação de que tratamos seus dados e o acesso a eles;</li><li>a correção de dados incompletos ou errados;</li><li>a anonimização, o bloqueio ou a exclusão de dados desnecessários ou tratados fora da lei;</li><li>a portabilidade dos seus dados para outro serviço;</li><li>a exclusão dos dados tratados com o seu consentimento;</li><li>a informação sobre com quem compartilhamos seus dados;</li><li>a revisão de decisões tomadas só por meios automáticos;</li><li>a retirada do seu consentimento.</li></ul>
+<p>Excluir livros e excluir a conta você faz direto no app. Para os outros pedidos, escreva para <mark>[E-MAIL DE CONTATO]</mark>. Respondemos em até 15 dias. Se achar que seus direitos não foram respeitados, você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD), em <a href="https://gov.br/anpd">gov.br/anpd</a>.</p></section>
+<section id="seguranca"><h2><span class="numero">09</span>Segurança</h2>
+<p>Os dados viajam criptografados entre o app e os servidores. O acesso ao servidor de voz exige uma chave do app, e só a equipe responsável pelo serviço tem acesso aos servidores. Nenhum sistema é totalmente imune a falhas. Se acontecer um incidente de segurança que possa trazer risco a você, avisaremos você e a ANPD, como manda a lei.</p></section>
+<section id="menores-de-idade"><h2><span class="numero">10</span>Menores de idade</h2>
+<p>O Traça é para maiores de 18 anos. Não coletamos de propósito dados de menores. Se soubermos que uma conta é de um menor, ela será excluída.</p></section>
+<section id="mudancas-nesta-politica"><h2><span class="numero">11</span>Mudanças nesta política</h2>
+<p>Se esta política mudar, a data no topo é atualizada. Quando a mudança for importante, avisamos no app antes de ela valer.</p></section>
+<section id="contato"><h2><span class="numero">12</span>Contato</h2>
+<p><mark>[RAZÃO SOCIAL]</mark> · <mark>[E-MAIL DE CONTATO]</mark></p></section>
+</article>
+</div>
+<footer class="rodape"><div class="faixa">
+<a class="marca" href="../" aria-label="Traça"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22.5" fill="#FFF1E3"/>
+<path d="M14 77 Q32 67 50 77 Q68 67 86 77 M28 58 L28 48 M39 60 L39 36 M50 62 L50 23 M61 60 L61 34 M72 58 L72 46" fill="none" stroke="#D9541E" stroke-width="8.5" stroke-linecap="round"/></svg><span>traça</span></a>
+<a class="proximo" href="../termos/"><small>Leia também</small><span>Termos de Uso →</span></a>
+</div></footer>
+</body></html>
