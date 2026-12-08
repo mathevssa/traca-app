@@ -120,37 +120,41 @@ struct TelaBiblioteca: View {
                 .tracking(-0.34)
                 .foregroundStyle(Cor.texto)
             Spacer()
-            HStack(spacing: 4) {
-                // Ajuda: como colocar um livro no Traça (pedido do Matheus em 08/12/2026).
-                Button { mostrandoAjuda = true } label: {
-                    Image(systemName: "questionmark.circle")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(Cor.texto)
-                        .frame(width: 44, height: 44)
+            HStack(spacing: 10) {
+                HStack(spacing: 4) {
+                    // Ajuda: como colocar um livro no Traça (pedido do Matheus em 08/12/2026).
+                    Button { mostrandoAjuda = true } label: {
+                        Image(systemName: "questionmark.circle")
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(Cor.texto)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Ajuda")
+                    // Com conta: a tela Conta. Antes do login: Entrar · Já tenho conta (CMC-011).
+                    Button {
+                        if app.contas.atual != nil { app.caminho.append(.conta) } else { app.painelDeEntrar = .jaTenhoConta }
+                    } label: {
+                        Image(systemName: "person")
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundStyle(Cor.texto)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Conta")
                 }
-                .accessibilityLabel("Ajuda")
+                .padding(3)
+                .glassEffect(.regular, in: Capsule())
+                // O + fica sozinho na ponta direita, na cor principal da marca, a mesma do play
+                // (decisão de 08/12/2026).
                 Button { tocarEmImportar() } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(Cor.textoSobreAcao)
-                        .frame(width: 44, height: 44)
-                        .background(Cor.acao, in: Circle())
+                        .frame(width: 50, height: 50)
+                        .background(Cor.play, in: Circle())
+                        .shadow(color: Cor.marca.opacity(0.3), radius: 8, y: 4)
                 }
                 .accessibilityLabel("Importar livro")
-                // Com conta: a tela Conta. Antes do login: Entrar · Já tenho conta (CMC-011).
-                Button {
-                    if app.contas.atual != nil { app.caminho.append(.conta) } else { app.painelDeEntrar = .jaTenhoConta }
-                } label: {
-                    Image(systemName: "person")
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(Cor.texto)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Conta")
             }
-            .padding(3)
-            .glassEffect(.regular, in: Capsule())
-            .padding(.trailing, -8)
         }
         .frame(height: 52)
         .padding(.top, 8)
