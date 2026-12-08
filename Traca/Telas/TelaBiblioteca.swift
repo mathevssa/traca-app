@@ -10,6 +10,7 @@ struct TelaBiblioteca: View {
     @FocusState private var buscando: Bool
     @State private var menuDoLivro: LivroGuardado?
     @State private var excluindo: LivroGuardado?
+    @State private var mostrandoAjuda = false
 
     private var biblioteca: Biblioteca { app.biblioteca }
     private var emBusca: Bool { buscando || !busca.isEmpty }
@@ -56,6 +57,11 @@ struct TelaBiblioteca: View {
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottom) { rodape }
         .overlay { paineis }
+        .sheet(isPresented: $mostrandoAjuda) {
+            TelaAjuda()
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Cor.fundo)
+        }
         .fileImporter(isPresented: $escolhendoArquivo, allowedContentTypes: Formato.tiposAceitos, allowsMultipleSelection: true) { resultado in
             if case let .success(urls) = resultado { Task { await app.importar(urls) } }
         }
@@ -115,6 +121,14 @@ struct TelaBiblioteca: View {
                 .foregroundStyle(Cor.texto)
             Spacer()
             HStack(spacing: 4) {
+                // Ajuda: como colocar um livro no Traça (pedido do Matheus em 08/12/2026).
+                Button { mostrandoAjuda = true } label: {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(Cor.texto)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Ajuda")
                 Button { tocarEmImportar() } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 20, weight: .semibold))
