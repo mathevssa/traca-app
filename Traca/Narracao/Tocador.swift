@@ -354,15 +354,22 @@ final class Tocador {
         return (max(total, 1), min(max(ouvidas, 0), total))
     }
 
-    /// Leva a voz para um ponto do capítulo atual, pela fração da barra (arrastar a barra de progresso).
-    func irPara(fracaoDoCapitulo f: Double) {
-        let caps = texto.capitulos
-        guard !caps.isEmpty else { return }
-        let i = capituloAtual
-        let inicio = caps[i].primeiroParagrafo
-        let fim = i + 1 < caps.count ? caps[i + 1].primeiroParagrafo : texto.paragrafos.count
-        let alvo = palavrasAntes(inicio) + Int(Double(palavrasAntes(fim) - palavrasAntes(inicio)) * min(max(f, 0), 1))
-        let p = (inicio..<fim).first { somas[$0] > alvo } ?? max(inicio, fim - 1)
+    /// Palavras do livro inteiro: total e já ouvidas (estimativa para a barra do player e da tela bloqueada).
+    var progressoDoLivro: (total: Int, ouvidas: Int) {
+        let total = somas.last ?? 0
+        var ouvidas = palavrasAntes(paragrafoAtual)
+        if let m = palavraAtual, m.paragrafo == paragrafoAtual {
+            let t = texto.paragrafos[paragrafoAtual].texto as NSString
+            ouvidas += TextoDoLivro.contarPalavras(t.substring(to: min(m.local, t.length)))
+        }
+        return (max(total, 1), min(max(ouvidas, 0), total))
+    }
+
+    /// Leva a voz para um ponto do livro, pela fração da barra (arrastar a barra de progresso).
+    func irPara(fracaoDoLivro f: Double) {
+        guard !somas.isEmpty else { return }
+        let alvo = Int(Double(somas.last ?? 0) * min(max(f, 0), 1))
+        let p = somas.firstIndex { $0 > alvo } ?? somas.count - 1
         tocar(aPartirDoParagrafo: p)
     }
 
@@ -576,10 +583,11 @@ final class Tocador {
         if let autor = livro.autor { info[MPMediaItemPropertyArtist] = autor }
         let caps = texto.capitulos
         if !caps.isEmpty, !caps[capituloAtual].titulo.isEmpty { info[MPMediaItemPropertyAlbumTitle] = caps[capituloAtual].titulo }
-        if let item = player.currentItem {
-            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = item.currentTime().seconds
-            if item.duration.isNumeric { info[MPMediaItemPropertyPlaybackDuration] = item.duration.seconds }
-        }
+        // A barra da tela bloqueada mostra o livro inteiro, com o tempo estimado pelas palavras
+        // (em 1x: o iPhone avança a barra na velocidade escolhida), e não só o trecho já gerado.
+        let p = progressoDoLivro
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = FormatoDeTempo.segundos(palavras: p.ouvidas, velocidade: 1)
+        info[MPMediaItemPropertyPlaybackDuration] = FormatoDeTempo.segundos(palavras: p.total, velocidade: 1)
         if let dados = livro.capa, let imagem = UIImage(data: dados) {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: imagem.size) { _ in imagem }
         }

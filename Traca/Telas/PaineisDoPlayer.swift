@@ -47,7 +47,7 @@ enum FormatoDeTempo {
 
 // MARK: - Barra de controles (OUV-001)
 
-/// Barra em vidro: progresso do capítulo, velocidade, voltar e avançar 15, play, marcar,
+/// Barra em vidro: progresso do livro, velocidade, voltar e avançar 15, play, marcar,
 /// e os botões de voz, capítulos e timer.
 struct BarraDoPlayer: View {
     let tocador: Tocador
@@ -100,10 +100,11 @@ struct BarraDoPlayer: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 32))
     }
 
-    // MARK: Progresso do capítulo
+    // MARK: Progresso do livro
 
+    /// O livro inteiro, com o tempo ouvido e o que falta, estimados pelas palavras.
     private var progresso: some View {
-        let p = tocador.progressoDoCapitulo
+        let p = tocador.progressoDoLivro
         let fracao = arrastando ?? Double(p.ouvidas) / Double(p.total)
         let v = tocador.velocidade
         let ouvidoSeg = FormatoDeTempo.segundos(palavras: Int(Double(p.total) * fracao), velocidade: v)
@@ -121,13 +122,13 @@ struct BarraDoPlayer: View {
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { arrastando = min(max($0.location.x / max(geo.size.width, 1), 0), 1) }
                     .onEnded { _ in
-                        if let f = arrastando { tocador.irPara(fracaoDoCapitulo: f) }
+                        if let f = arrastando { tocador.irPara(fracaoDoLivro: f) }
                         arrastando = nil
                     })
             }
             .frame(height: 24)
             .accessibilityElement()
-            .accessibilityLabel("Progresso do capítulo")
+            .accessibilityLabel("Progresso do livro")
             .accessibilityValue("\(FormatoDeTempo.relogio(ouvidoSeg)), \(faltam)")
             .accessibilityAdjustableAction { direcao in
                 tocador.pular(direcao == .increment ? 15 : -15)
