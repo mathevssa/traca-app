@@ -58,6 +58,8 @@ enum AvisoDaBiblioteca: Equatable {
         case .erro(.drm): "Este livro tem proteção contra cópia (DRM) e não abre fora da loja onde foi comprado. Tente um arquivo sem proteção."
         case .erro(.corrompido): "Não conseguimos abrir este arquivo. Ele pode estar danificado. Tente baixar de novo."
         case .erro(.formatoNaoAceito): "O Traça ainda não abre esse tipo de arquivo. Ele abre EPUB, PDF, MOBI, AZW3, FB2, TXT e RTF."
+        case .erro(.grandeDemais): "Este arquivo é grande demais para o Traça. Tente um arquivo menor ou o livro dividido em partes."
+        case .erro(.pdfSemTexto): "Este PDF é feito de fotos das páginas, sem texto para a voz ler. Tente outra versão do livro, como EPUB."
         }
     }
 }
@@ -123,6 +125,8 @@ final class Biblioteca {
         let resultado: Result<(LivroLido, String), ErroDeLeitura> = await Task.detached(priority: .userInitiated) {
             let acesso = origem.startAccessingSecurityScopedResource()
             defer { if acesso { origem.stopAccessingSecurityScopedResource() } }
+            // Arquivo gigante: avisa antes de copiar (limite de segurança do objeto Livro).
+            do { try LimiteDoLivro.conferirTamanho(de: origem) } catch { return .failure(.grandeDemais) }
             do {
                 try FileManager.default.createDirectory(at: temporario, withIntermediateDirectories: true)
                 try FileManager.default.copyItem(at: origem, to: copia)

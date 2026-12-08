@@ -140,24 +140,39 @@ struct TelaAjuda: View {
                     }
                 }
                 Divider().overlay(Cor.borda)
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Paleta.laranja800)
-                        .frame(width: 32, height: 32)
-                        .background(Paleta.laranja100, in: Circle())
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Livros com proteção não abrem")
-                            .font(Fonte.ui(16, .semibold))
-                            .foregroundStyle(Cor.texto)
-                        Text("Livros comprados em lojas como Kindle e Apple Books costumam ter proteção contra cópia (DRM). Use arquivos sem proteção.")
-                            .font(Fonte.callout)
-                            .foregroundStyle(Paleta.neutro700)
-                    }
-                }
+                Restricao(icone: "lock.fill", titulo: "Livros com proteção não abrem",
+                          texto: "Livros comprados em lojas como Kindle e Apple Books costumam ter proteção contra cópia (DRM). Use arquivos sem proteção.")
+                // PDF escaneado (objeto Livro, decisão de 08/12/2026).
+                Restricao(icone: "doc.viewfinder", titulo: "PDFs escaneados não funcionam",
+                          texto: "Se o PDF é uma foto das páginas, não há texto para a voz ler. Prefira EPUB ou um PDF com texto.")
             }
             .padding(18)
             .cartao()
+        }
+    }
+
+    /// Um aviso do que não abre, com ícone num círculo.
+    private struct Restricao: View {
+        let icone: String
+        let titulo: String
+        let texto: String
+
+        var body: some View {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: icone)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Paleta.laranja800)
+                    .frame(width: 32, height: 32)
+                    .background(Paleta.laranja100, in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(titulo)
+                        .font(Fonte.ui(16, .semibold))
+                        .foregroundStyle(Cor.texto)
+                    Text(texto)
+                        .font(Fonte.callout)
+                        .foregroundStyle(Paleta.neutro700)
+                }
+            }
         }
     }
 

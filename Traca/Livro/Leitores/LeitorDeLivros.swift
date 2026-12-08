@@ -27,17 +27,35 @@ nonisolated struct LivroLido {
     var texto: TextoDoLivro
 }
 
-/// Os três motivos de erro de importação, com mensagens em fluxos/importar-e-excluir-livros.md.
+/// Os motivos de erro de importação, com mensagens em fluxos/importar-e-excluir-livros.md.
 nonisolated enum ErroDeLeitura: Error, Equatable {
     case drm
     case corrompido
     case formatoNaoAceito
+    /// Passou do limite de segurança (objeto Livro, decisão de 08/12/2026).
+    case grandeDemais
+    /// PDF escaneado: só imagens das páginas, sem texto para a voz ler.
+    case pdfSemTexto
+}
+
+/// Limite de segurança, bem acima de qualquer livro normal, para um arquivo gigante não travar o app
+/// (objeto Livro, decisão de 08/12/2026).
+nonisolated enum LimiteDoLivro {
+    static let bytes = 200 * 1024 * 1024
+    static let palavras = 2_000_000
+
+    /// Confere o tamanho do arquivo antes de copiar ou ler.
+    static func conferirTamanho(de url: URL) throws {
+        let tamanho = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        if tamanho > bytes { throw ErroDeLeitura.grandeDemais }
+    }
 }
 
 /// A porta de entrada: recebe um arquivo e devolve o livro no formato único.
 nonisolated enum LeitorDeLivros {
     static func ler(_ url: URL) throws -> LivroLido {
         guard let formato = Formato(extensao: url.pathExtension) else { throw ErroDeLeitura.formatoNaoAceito }
+        try LimiteDoLivro.conferirTamanho(de: url)
         let dados: Data
         do { dados = try Data(contentsOf: url, options: .mappedIfSafe) } catch { throw ErroDeLeitura.corrompido }
         var livro: LivroLido
@@ -50,7 +68,10 @@ nonisolated enum LeitorDeLivros {
         case .pdf: livro = try LeitorPDF.ler(dados)
         }
         livro.texto = livro.texto.semLicencaDoGutenberg()
-        guard !livro.texto.paragrafos.isEmpty else { throw ErroDeLeitura.corrompido }
+        guard !livro.texto.paragrafos.isEmpty else {
+            throw formato == .pdf ? ErroDeLeitura.pdfSemTexto : ErroDeLeitura.corrompido
+        }
+        if livro.texto.numeroDePalavras > LimiteDoLivro.palavras { throw ErroDeLeitura.grandeDemais }
         // Atributo Título (objetos/livro.md): sem título, usa o nome do arquivo sem a extensão.
         if (livro.titulo ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
             livro.titulo = url.deletingPathExtension().lastPathComponent
