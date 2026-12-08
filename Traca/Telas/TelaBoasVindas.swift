@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Boas-vindas (CMC-001), com a importação do primeiro livro (CMC-002) e o erro (CMC-003).
-/// "Ouvir o livro de amostra" abre O Alienista no player (CMC-009).
+/// "Ouvir o livro de amostra" abre Vidas Secas no player (CMC-009).
 struct TelaBoasVindas: View {
     @Environment(EstadoDoApp.self) private var app
     @State private var escolhendoArquivo = false

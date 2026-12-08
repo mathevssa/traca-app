@@ -60,7 +60,7 @@ final class EstadoDoApp {
     private(set) var minutosGratis = MinutosGratis.carregar()
     /// O livro de amostra (CMC-009) fica numa biblioteca à parte: não aparece na Biblioteca do leitor,
     /// não gasta os 5 minutos grátis e não conta como o livro importado antes do login.
-    let amostra = Biblioteca(pasta: URL.applicationSupportDirectory.appendingPathComponent("Amostra", isDirectory: true))
+    let amostra = Biblioteca(pasta: URL.applicationSupportDirectory.appendingPathComponent("Amostra/vidas-secas", isDirectory: true))
     private(set) var tocandoAmostra = false
     /// "Escolher livro" no convite da amostra: volta para Boas-vindas, que abre o seletor de arquivos.
     var escolherLivroDepoisDaAmostra = false
@@ -144,10 +144,10 @@ final class EstadoDoApp {
         abrir(livro, ehAmostra: false, aviso: aviso)
     }
 
-    /// "Ouvir o livro de amostra": O Alienista, que vem dentro do app. Na primeira vez, entra na biblioteca da amostra.
+    /// "Ouvir o livro de amostra": Vidas Secas, que vem dentro do app. Na primeira vez, entra na biblioteca da amostra.
     func abrirAmostra() async {
         var livro = amostra.livros.first
-        if livro == nil, let url = Bundle.main.url(forResource: "o-alienista", withExtension: "epub") {
+        if livro == nil, let url = Bundle.main.url(forResource: "vidas-secas", withExtension: "epub") {
             livro = await amostra.importar([url])
         }
         guard let livro else { return }
