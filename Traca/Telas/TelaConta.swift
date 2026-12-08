@@ -135,6 +135,7 @@ struct TelaConta: View {
                 Text("Troque de plano ou cancele nos Ajustes do iPhone.")
                     .font(Fonte.caption)
                     .foregroundStyle(Cor.textoSecundario)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
         }
@@ -163,6 +164,8 @@ struct TelaConta: View {
                  : "Cancele quando quiser nos Ajustes do iPhone.")
                 .font(Fonte.ui(14, relativoA: .subheadline))
                 .foregroundStyle(Paleta.neutro700)
+                // Quebra em quantas linhas precisar, em vez de cortar com "…".
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
         .task { await loja.carregarProdutos() }
