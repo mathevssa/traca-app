@@ -103,7 +103,11 @@ struct TelaDoPlayer: View {
                         .padding(.horizontal, 6)
                     }
                     if app.avisoDeCarencia { avisoDeCarencia }
-                    if app.tocandoAmostra && tocador.estado != .fim { conviteDaAmostra }
+                    if app.tocandoAmostra && tocador.estado != .fim {
+                        // Com a barra recolhida, o convite encolhe para a aba caber ao lado, sem cobrir o botão.
+                        conviteDaAmostra
+                            .padding(.trailing, controlesRecolhidos ? BarraDoPlayer.Aba.largura - 10 + 8 : 0)
+                    }
                     if tocador.estado == .erro { avisoDeErro }
                     if !controlesRecolhidos {
                         BarraDoPlayer(tocador: tocador, nomeDaVoz: nomeDaVoz, marcar: marcar, abrir: { painel in

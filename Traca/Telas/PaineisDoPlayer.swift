@@ -123,6 +123,8 @@ struct BarraDoPlayer: View {
     struct Aba: View {
         let tocador: Tocador
         let abrir: () -> Void
+        /// Largura da aba: o botão de 48 pontos e as margens de 8 e 10.
+        static let largura: CGFloat = 66
 
         var body: some View {
             VStack(spacing: 6) {
